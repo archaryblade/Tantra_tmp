@@ -1,0 +1,8 @@
+/* TEAM */
+Creator: archaryblade
+GitHub: https://github.com/archaryblade/
+Repository: https://github.com/archaryblade/Tantra
+
+/* SITE */
+Name: Tantra Nous
+Software: React, Vite, TypeScript, Express

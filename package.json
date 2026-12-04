@@ -1,0 +1,170 @@
+{
+  "name": "tantra-nous",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Tantra-Nous desktop study OS with adaptive planner, syllabus tracking, past papers, OMR sheets, and study rooms",
+  "author": "archaryblade <https://github.com/archaryblade/>",
+  "homepage": "https://github.com/archaryblade/Tantra",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/archaryblade/Tantra.git"
+  },
+  "bugs": {
+    "url": "https://github.com/archaryblade/Tantra/issues"
+  },
+  "desktopName": "Tantra-Nous.desktop",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "bin": {
+    "tantra": "./bin/tantra.mjs",
+    "nous": "./bin/tantra.mjs"
+  },
+  "scripts": {
+    "dev": "tsx server.ts",
+    "start": "node server.ts",
+    "build": "vite build",
+    "build:gh-pages": "vite build",
+    "preview": "vite preview",
+    "clean": "rm -rf dist dist-electron release server.js *.bundle.cjs *.jsc dist-electron/*.jsc dist-electron/**/*.jsc dist-electron/**/*.bundle.cjs",
+    "lint": "tsc --noEmit && node scripts/check-boundaries.mjs",
+    "pretest": "npm run lint",
+    "test": "tsx scripts/run-tests.ts && tsx scripts/command-tests.ts && tsx scripts/server-test.ts",
+    "test:e2e": "playwright test",
+    "postinstall": "node scripts/ensure-exec.mjs",
+    "install-cli": "sh scripts/install-cli.sh",
+    "desktop:prep": "node scripts/build-desktop.mjs",
+    "desktop:dev": "npm run desktop:prep && electron .",
+    "pack:appimage": "npm run desktop:prep && electron-builder --linux AppImage --x64",
+    "pack:linux": "npm run desktop:prep && electron-builder --linux --x64",
+    "pack:win": "npm run desktop:prep && electron-builder --win --x64",
+    "pack:win-zip": "npm run desktop:prep && electron-builder --win zip --x64 -c.win.signAndEditExecutable=false",
+    "pack:all": "npm run desktop:prep && electron-builder --linux --win --x64"
+  },
+  "build": {
+    "appId": "com.tantranous.app",
+    "productName": "Tantra-Nous",
+    "executableName": "Tantra-Nous",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "!node_modules/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "extraResources": [
+      {
+        "from": "dist-electron/app-runtime",
+        "to": "app-runtime"
+      }
+    ],
+    "linux": {
+      "icon": "build/icons",
+      "category": "Education",
+      "maintainer": "archaryblade <https://github.com/archaryblade/>",
+      "syncDesktopName": true,
+      "desktop": {
+        "entry": {
+          "Name": "Tantra-Nous",
+          "Comment": "Adaptive study planner, past papers, OMR sheets, and study rooms",
+          "Categories": "Education;Utility;"
+        }
+      },
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "deb": {
+      "compression": "gz"
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Tantra-Nous"
+    }
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.2.3",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/katex": "^0.16.8",
+    "@types/qrcode": "^1.5.6",
+    "@types/rbush": "^4.0.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.1.1",
+    "cmdk": "^1.1.1",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "katex": "^0.19.1",
+    "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
+    "parakeet.js": "^1.4.4",
+    "qrcode": "^1.5.4",
+    "radix-ui": "^1.8.1",
+    "rbush": "^4.0.1",
+    "rbush-knn": "^4.0.0",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "sonner": "^2.0.8",
+    "trystero": "^0.27.0",
+    "ts-fsrs": "^6.0.1",
+    "vite": "^8.3.0",
+    "ws": "^8.23.1",
+    "youtubei.js": "^18.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.21",
+    "bytenode": "^2.1.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2"
+  }
+}

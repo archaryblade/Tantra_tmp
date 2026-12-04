@@ -1,0 +1,19 @@
+{
+  "name": "Tantra Nous",
+  "short_name": "Tantra Nous",
+  "description": "Adaptive study planner with syllabus tracking, past papers, OMR sheets, focus guards, and parallel study rooms.",
+  "start_url": "./",
+  "display": "standalone",
+  "author": "archaryblade",
+  "developer": {
+    "name": "archaryblade",
+    "url": "https://github.com/archaryblade/Tantra"
+  },
+  "icons": [
+    {
+      "src": "./assets/aistudio/logo_dfc8bc7e.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

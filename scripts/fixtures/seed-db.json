@@ -1,0 +1,2054 @@
+{
+  "days": {
+    "2026-11-20": {
+      "intensity": "hard",
+      "track": "home",
+      "home": [
+        {
+          "id": "2026-11-20h0",
+          "start": 270,
+          "end": 300,
+          "orig": [
+            270,
+            300
+          ],
+          "cat": "walk",
+          "fixed": true,
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "needsTrade": true,
+          "elapsedSec": 0,
+          "title": "Morning Cardio & Mobility (30 min)",
+          "ideal": 30,
+          "skippedAt": 1795181657290
+        },
+        {
+          "id": "2026-11-20h2",
+          "start": 510,
+          "end": 690,
+          "orig": [
+            510,
+            690
+          ],
+          "cat": "maths_practice",
+          "unit": "cm08",
+          "stage": null,
+          "status": "completed",
+          "loggedMin": 180,
+          "elapsedSec": 0,
+          "title": "Maths Drill: Binomial Expansion & Coplanar Forces",
+          "ideal": 180,
+          "was": [
+            510,
+            690
+          ],
+          "completedAt": "2026-11-20T13:22:30.368Z"
+        },
+        {
+          "id": "2026-11-20h4",
+          "start": 930,
+          "end": 1110,
+          "orig": [
+            930,
+            1110
+          ],
+          "cat": "physics_practice",
+          "unit": "ph03",
+          "stage": null,
+          "status": "missed",
+          "needsTrade": true,
+          "elapsedSec": 0,
+          "title": "Physics Paper: Oscillations & Waves",
+          "ideal": 180,
+          "was": [
+            930,
+            1110
+          ],
+          "expired": true
+        },
+        {
+          "id": "2026-11-20h1",
+          "start": 315,
+          "end": 411,
+          "orig": [
+            315,
+            465
+          ],
+          "cat": "physics_theory",
+          "unit": "ph02",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 5769,
+          "loggedMin": 96,
+          "title": "Rapid Theory Sweep: Mechanics",
+          "ideal": 150,
+          "was": [
+            315,
+            465
+          ],
+          "completedAt": "2026-11-20T17:13:31.349Z"
+        },
+        {
+          "id": "2026-11-20h3",
+          "start": 750,
+          "end": 900,
+          "orig": [
+            750,
+            900
+          ],
+          "cat": "chem_theory",
+          "unit": "ch12",
+          "stage": null,
+          "status": "missed",
+          "needsTrade": true,
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Equilibrium",
+          "ideal": 150,
+          "was": [
+            750,
+            900
+          ],
+          "expired": true
+        },
+        {
+          "id": "2026-11-20h5",
+          "start": 1140,
+          "end": 1260,
+          "orig": [
+            1140,
+            1260
+          ],
+          "cat": "chem_practice",
+          "unit": "ch08",
+          "stage": null,
+          "status": "missed",
+          "needsTrade": true,
+          "elapsedSec": 0,
+          "title": "Chem Drill: Hydrocarbons & Oxygen Organic Conversions",
+          "ideal": 120,
+          "was": [
+            1140,
+            1260
+          ],
+          "expired": true
+        },
+        {
+          "id": "2026-11-20h6",
+          "start": 1260,
+          "end": 1320,
+          "orig": [
+            1260,
+            1320
+          ],
+          "cat": "recall",
+          "unit": "cm20",
+          "stage": null,
+          "status": "missed",
+          "needsTrade": true,
+          "elapsedSec": 0,
+          "title": "Spaced Recall: Projectiles & Formula Audit",
+          "ideal": 60,
+          "was": [
+            1260,
+            1320
+          ],
+          "expired": true
+        },
+        {
+          "id": "2026-11-20h7",
+          "start": 1320,
+          "end": 1360,
+          "orig": [
+            1320,
+            1360
+          ],
+          "cat": "vtaper",
+          "fixed": true,
+          "unit": null,
+          "stage": 1,
+          "status": "missed",
+          "needsTrade": true,
+          "elapsedSec": 0,
+          "title": "Calisthenics Stage 1: Upper-body push, pull & core",
+          "ideal": 40,
+          "was": [
+            1320,
+            1360
+          ],
+          "expired": true
+        }
+      ],
+      "focus": "paper"
+    },
+    "2026-11-21": {
+      "intensity": "normal",
+      "track": "home",
+      "focus": "balanced",
+      "home": [
+        {
+          "id": "2026-11-21c0",
+          "start": 342,
+          "end": 359,
+          "orig": [
+            342,
+            362
+          ],
+          "ideal": 20,
+          "cat": "walk",
+          "unit": null,
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 1024,
+          "title": "Morning Cardio & Mobility (30 min)",
+          "loggedMin": 17
+        },
+        {
+          "id": "2026-11-21c1",
+          "start": 489,
+          "end": 584,
+          "orig": [
+            489,
+            669
+          ],
+          "ideal": 180,
+          "cat": "chem_theory",
+          "unit": "ch02",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 5726,
+          "title": "Rapid Theory Sweep: Structure & Bonding",
+          "loggedMin": 95
+        },
+        {
+          "id": "2026-11-21c4",
+          "start": 780,
+          "end": 960,
+          "orig": [
+            780,
+            960
+          ],
+          "ideal": 180,
+          "cat": "class_session",
+          "unit": null,
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 2,
+          "title": "[FIXED CLASS] Saturday Physics Class",
+          "loggedMin": 180,
+          "completedAt": "2026-11-21T10:56:29.702Z"
+        },
+        {
+          "id": "2026-11-21c4_hw",
+          "start": 1004,
+          "end": 1012,
+          "orig": [
+            675,
+            780
+          ],
+          "ideal": 105,
+          "cat": "physics_practice",
+          "unit": null,
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 471,
+          "title": "physics class homework",
+          "loggedMin": 8,
+          "completedAt": "2026-11-21T11:22:48.376Z",
+          "brk": [
+            1012,
+            1013
+          ],
+          "custom": true
+        },
+        {
+          "id": "2026-11-21c3",
+          "start": 1013,
+          "end": 1020,
+          "orig": [
+            1135,
+            1165
+          ],
+          "ideal": 30,
+          "cat": "recall",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 434,
+          "title": "Spaced Recall: Mistake Log & Formula Audit",
+          "needsTrade": true,
+          "skippedAt": 1795260750315
+        },
+        {
+          "id": "2026-11-21c2",
+          "start": 1022,
+          "end": 1118,
+          "orig": [
+            965,
+            1130
+          ],
+          "ideal": 165,
+          "cat": "maths_theory",
+          "unit": "cm02",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 5753,
+          "title": "Rapid Theory Sweep: Functions & Graphs",
+          "loggedMin": 96
+        },
+        {
+          "id": "2026-11-21cu_mwqfivev1",
+          "start": 1124,
+          "end": 1138,
+          "orig": [
+            1124,
+            1139
+          ],
+          "ideal": 15,
+          "cat": "special_study",
+          "unit": null,
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 832,
+          "title": "give me for have a wash",
+          "loggedMin": 14,
+          "completedAt": "2026-11-21T13:28:07.699Z",
+          "brk": [
+            1138,
+            1153
+          ],
+          "custom": true
+        },
+        {
+          "id": "2026-11-21c6",
+          "start": 1153,
+          "end": 1277,
+          "orig": [
+            1190,
+            1370
+          ],
+          "ideal": 180,
+          "cat": "maths_practice",
+          "unit": null,
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 4850,
+          "title": "Timed Combined Maths Full Past Paper",
+          "loggedMin": 81,
+          "completedAt": "2026-11-21T15:47:07.456Z",
+          "brk": [
+            1277,
+            1297
+          ]
+        },
+        {
+          "id": "2026-11-21c5",
+          "start": 1307,
+          "end": 1357,
+          "orig": [
+            1135,
+            1185
+          ],
+          "ideal": 50,
+          "cat": "maths_practice",
+          "unit": "cm07",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Calisthenics Stage 1: Upper-body push, pull & core",
+          "skippedAt": 1795280353487,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-21cg_mwqmf26w1",
+          "start": 1367,
+          "end": 1427,
+          "orig": [
+            1367,
+            1427
+          ],
+          "ideal": 60,
+          "cat": "class_session",
+          "unit": "cm07",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Maths Class Revision",
+          "skippedAt": 1795280355367,
+          "needsTrade": true
+        }
+      ]
+    },
+    "2026-11-22": {
+      "track": "class",
+      "home": [
+        {
+          "id": "2026-11-22c0",
+          "start": 345,
+          "end": 375,
+          "orig": [
+            345,
+            375
+          ],
+          "ideal": 30,
+          "cat": "walk",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Morning Cardio & Mobility (30 min)",
+          "skippedAt": 1795362189464,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-22c1",
+          "start": 405,
+          "end": 495,
+          "orig": [
+            405,
+            495
+          ],
+          "ideal": 90,
+          "cat": "maths_theory",
+          "unit": "cm08",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Binomial Expansion",
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-22c2",
+          "start": 510,
+          "end": 600,
+          "orig": [
+            510,
+            600
+          ],
+          "ideal": 90,
+          "cat": "physics_theory",
+          "unit": "ph08",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Current Electricity",
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-22c3",
+          "start": 615,
+          "end": 705,
+          "orig": [
+            615,
+            705
+          ],
+          "ideal": 90,
+          "cat": "chem_theory",
+          "unit": "ch08",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Hydrocarbons & Halohydrocarbons",
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-22c4",
+          "start": 840,
+          "end": 1140,
+          "orig": [
+            840,
+            1140
+          ],
+          "ideal": 300,
+          "cat": "class_session",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "[FIXED CLASS] Sunday Combined Maths Class",
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-22c5",
+          "start": 1155,
+          "end": 1205,
+          "orig": [
+            1155,
+            1205
+          ],
+          "ideal": 50,
+          "cat": "vtaper",
+          "unit": null,
+          "stage": 1,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Calisthenics Stage 1: Upper-body push, pull & core foundation",
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-22c6",
+          "start": 1220,
+          "end": 1340,
+          "orig": [
+            1220,
+            1340
+          ],
+          "ideal": 120,
+          "cat": "maths_practice",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Timed Combined Maths Past Paper (2019)",
+          "expired": true,
+          "needsTrade": true
+        }
+      ],
+      "class": [
+        {
+          "id": "2026-11-22c0",
+          "start": 270,
+          "end": 300,
+          "orig": [
+            270,
+            300
+          ],
+          "ideal": 30,
+          "cat": "walk",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Wake Up & Morning Exercise (30 min)",
+          "skippedAt": 1795363413019,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-22c1",
+          "start": 330,
+          "end": 990,
+          "orig": [
+            330,
+            990
+          ],
+          "ideal": 660,
+          "cat": "class_session",
+          "unit": null,
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 0,
+          "title": "[FIXED CLASS] Sunday Combined Maths Class — leave 5:30 AM · class from 7:00 AM · home ~4:30 PM",
+          "loggedMin": 660,
+          "completedAt": "2026-11-22T16:03:36.202Z"
+        },
+        {
+          "id": "2026-11-22c2",
+          "start": 1293,
+          "end": 1322,
+          "orig": [
+            1035,
+            1085
+          ],
+          "ideal": 50,
+          "cat": "vtaper",
+          "unit": null,
+          "stage": 1,
+          "status": "completed",
+          "elapsedSec": 1431,
+          "title": "Calisthenics Stage 1: Upper-body push, pull & core foundation",
+          "was": [
+            1035,
+            1085
+          ],
+          "loggedMin": 24,
+          "completedAt": "2026-11-22T16:32:11.722Z",
+          "brk": [
+            1322,
+            1337
+          ]
+        },
+        {
+          "id": "2026-11-22c3",
+          "start": 1351,
+          "end": 1382,
+          "orig": [
+            1110,
+            1230
+          ],
+          "ideal": 120,
+          "cat": "maths_practice",
+          "unit": null,
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 1682,
+          "title": "Timed Combined Maths Past Paper (2019)",
+          "was": [
+            1110,
+            1230
+          ],
+          "loggedMin": 28,
+          "completedAt": "2026-11-22T17:32:07.830Z",
+          "brk": [
+            1382,
+            1387
+          ]
+        },
+        {
+          "id": "2026-11-22c4",
+          "start": 1387,
+          "end": 1427,
+          "orig": [
+            1240,
+            1280
+          ],
+          "ideal": 40,
+          "cat": "recall",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Spaced Recall: Mistake Log & Formula Audit",
+          "was": [
+            1240,
+            1280
+          ],
+          "skippedAt": 1795368738004,
+          "needsTrade": true
+        }
+      ],
+      "focus": "theory",
+      "intensity": "hard"
+    },
+    "2026-11-23": {
+      "track": "home",
+      "home": [
+        {
+          "id": "2026-11-23h0",
+          "start": 345,
+          "end": 375,
+          "orig": [
+            345,
+            375
+          ],
+          "ideal": 30,
+          "cat": "walk",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Morning Cardio & Mobility (30 min)",
+          "skippedAt": 1795400257872,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-23h1",
+          "start": 377,
+          "end": 467,
+          "orig": [
+            390,
+            480
+          ],
+          "ideal": 90,
+          "cat": "maths_theory",
+          "unit": "cm09",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Mathematical Induction",
+          "was": [
+            390,
+            480
+          ],
+          "loggedMin": 90,
+          "completedAt": "2026-11-23T02:17:43.271Z",
+          "brk": [
+            467,
+            477
+          ]
+        },
+        {
+          "id": "2026-11-23h2",
+          "start": 477,
+          "end": 567,
+          "orig": [
+            495,
+            585
+          ],
+          "ideal": 90,
+          "cat": "chem_theory",
+          "unit": "ch09",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 5462,
+          "title": "Rapid Theory Sweep: Oxygen-Containing Organic",
+          "was": [
+            495,
+            585
+          ],
+          "loggedMin": 91,
+          "completedAt": "2026-11-23T08:35:11.402Z",
+          "brk": [
+            845,
+            846
+          ]
+        },
+        {
+          "id": "2026-11-23hg_mwt38x231",
+          "start": 923,
+          "end": 1059,
+          "orig": [
+            923,
+            1059
+          ],
+          "ideal": 136,
+          "cat": "chem_theory",
+          "unit": "ch06",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 1974,
+          "title": "Chem 06: s block elements",
+          "custom": true,
+          "skippedAt": 1795431175699,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-23hg_mwt1btrh4",
+          "start": 982,
+          "end": 1102,
+          "orig": [
+            938,
+            1058
+          ],
+          "ideal": 120,
+          "cat": "chem_theory",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 2522,
+          "title": "Inorganic Chemistry Part 1",
+          "custom": true,
+          "was": [
+            938,
+            1058
+          ],
+          "skippedAt": 1795442633340,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-23hg_mwtc7sck1",
+          "start": 1174,
+          "end": 1204,
+          "orig": [
+            1174,
+            1204
+          ],
+          "ideal": 30,
+          "cat": "adaptive_buffer",
+          "unit": null,
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 1803,
+          "title": "Break",
+          "custom": true,
+          "loggedMin": 30,
+          "completedAt": "2026-11-23T14:38:48.722Z",
+          "brk": [
+            1208,
+            1213
+          ]
+        },
+        {
+          "id": "2026-11-23hg_mwt5c5d31",
+          "start": 1213,
+          "end": 1333,
+          "orig": [
+            1064,
+            1184
+          ],
+          "ideal": 120,
+          "cat": "chem_theory",
+          "unit": "ch06",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 44600,
+          "title": "Rapid Theory Sweep: P Block Elements (C, N, O)",
+          "custom": true,
+          "was": [
+            1064,
+            1184
+          ],
+          "completedAt": "2026-11-23T16:43:00.000Z"
+        },
+        {
+          "id": "2026-11-23hg_mwt5c5d43",
+          "start": 1298,
+          "end": 1398,
+          "orig": [
+            1314,
+            1414
+          ],
+          "ideal": 100,
+          "cat": "chem_theory",
+          "unit": "ch06",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: D Block Elements",
+          "custom": true,
+          "was": [
+            1314,
+            1414
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-23hg_mwt5c5d32",
+          "start": 1338,
+          "end": 1458,
+          "orig": [
+            1189,
+            1309
+          ],
+          "ideal": 120,
+          "cat": "chem_theory",
+          "unit": "ch06",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: S/P Block Trends & Compounds",
+          "custom": true,
+          "was": [
+            1189,
+            1309
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-23hg_mwt5c5d44",
+          "start": 1403,
+          "end": 1483,
+          "orig": [
+            1419,
+            1499
+          ],
+          "ideal": 80,
+          "cat": "chem_theory",
+          "unit": "ch06",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: D Block Compounds",
+          "custom": true,
+          "was": [
+            1419,
+            1499
+          ],
+          "expired": true,
+          "needsTrade": true
+        }
+      ],
+      "focus": "balanced",
+      "cutoff": 1500,
+      "intensity": "hard"
+    },
+    "2026-11-24": {
+      "track": "home",
+      "class": [
+        {
+          "id": "2026-11-24c0",
+          "start": 255,
+          "end": 285,
+          "orig": [
+            255,
+            285
+          ],
+          "ideal": 30,
+          "cat": "walk",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Wake Up & Morning Exercise (30 min)",
+          "skippedAt": 1795491085099,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24c1",
+          "start": 300,
+          "end": 900,
+          "orig": [
+            300,
+            900
+          ],
+          "ideal": 600,
+          "cat": "class_session",
+          "unit": null,
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 47,
+          "title": "[SCHOOL] School Day — depart 5:00 AM · home 3:00 PM",
+          "loggedMin": 600,
+          "completedAt": "2026-11-24T14:18:25.370Z"
+        },
+        {
+          "id": "2026-11-24c2",
+          "start": 1098,
+          "end": 1188,
+          "orig": [
+            930,
+            1020
+          ],
+          "ideal": 90,
+          "cat": "chem_theory",
+          "unit": "ch11",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Chemical Kinetics",
+          "was": [
+            930,
+            1020
+          ],
+          "loggedMin": 90,
+          "completedAt": "2026-11-24T14:18:27.844Z",
+          "brk": [
+            1188,
+            1198
+          ]
+        },
+        {
+          "id": "2026-11-24c3",
+          "start": 1203,
+          "end": 1293,
+          "orig": [
+            1035,
+            1125
+          ],
+          "ideal": 90,
+          "cat": "maths_theory",
+          "unit": "cm11",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Matrices & Determinants",
+          "was": [
+            1035,
+            1125
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24c4",
+          "start": 1298,
+          "end": 1348,
+          "orig": [
+            1140,
+            1190
+          ],
+          "ideal": 50,
+          "cat": "vtaper",
+          "unit": null,
+          "stage": 1,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Calisthenics Stage 1: Upper-body push, pull & core foundation",
+          "was": [
+            1140,
+            1190
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24c5",
+          "start": 1353,
+          "end": 1413,
+          "orig": [
+            1200,
+            1260
+          ],
+          "ideal": 60,
+          "cat": "physics_theory",
+          "unit": "ph09",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Electronics",
+          "was": [
+            1200,
+            1260
+          ],
+          "expired": true,
+          "needsTrade": true
+        }
+      ],
+      "home": [
+        {
+          "id": "2026-11-24h0",
+          "start": 345,
+          "end": 375,
+          "orig": [
+            345,
+            375
+          ],
+          "ideal": 30,
+          "cat": "walk",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Morning Cardio & Mobility (30 min)",
+          "skippedAt": 1795491091152,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwawl",
+          "start": 570,
+          "end": 585,
+          "orig": [
+            584,
+            599
+          ],
+          "ideal": 15,
+          "cat": "maths_theory",
+          "unit": "cm01",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Real Numbers & Inequalities (Real Numbers & Inequalities)",
+          "custom": true,
+          "was": [
+            584,
+            599
+          ],
+          "loggedMin": 15,
+          "completedAt": "2026-11-24T04:15:06.655Z",
+          "brk": [
+            585,
+            585
+          ]
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwawm",
+          "start": 572,
+          "end": 587,
+          "orig": [
+            604,
+            619
+          ],
+          "ideal": 15,
+          "cat": "maths_theory",
+          "unit": "cm02",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Single Variable Functions (Single Variable Functions)",
+          "custom": true,
+          "was": [
+            604,
+            619
+          ],
+          "loggedMin": 15,
+          "completedAt": "2026-11-24T04:17:57.290Z",
+          "brk": [
+            587,
+            588
+          ]
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwawo",
+          "start": 588,
+          "end": 603,
+          "orig": [
+            674,
+            689
+          ],
+          "ideal": 15,
+          "cat": "maths_theory",
+          "unit": "cm04",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 1826,
+          "title": "Rapid Theory Sweep: Polynomials & Rational Functions (Polynomials & Rational Functions)",
+          "custom": true,
+          "was": [
+            674,
+            689
+          ],
+          "loggedMin": 30,
+          "completedAt": "2026-11-24T04:49:59.075Z",
+          "brk": [
+            619,
+            620
+          ]
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwawn",
+          "start": 592,
+          "end": 637,
+          "orig": [
+            624,
+            669
+          ],
+          "ideal": 45,
+          "cat": "maths_theory",
+          "unit": "cm03",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Quadratic Functions (Quadratic Functions)",
+          "custom": true,
+          "was": [
+            624,
+            669
+          ],
+          "skippedAt": 1795493907184,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwawp",
+          "start": 620,
+          "end": 635,
+          "orig": [
+            694,
+            709
+          ],
+          "ideal": 15,
+          "cat": "maths_theory",
+          "unit": "cm05",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 933,
+          "title": "Rapid Theory Sweep: Partial Fractions (Partial Fractions)",
+          "custom": true,
+          "was": [
+            694,
+            709
+          ],
+          "loggedMin": 16,
+          "completedAt": "2026-11-24T05:06:01.689Z",
+          "brk": [
+            636,
+            636
+          ]
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwawq",
+          "start": 636,
+          "end": 666,
+          "orig": [
+            714,
+            744
+          ],
+          "ideal": 30,
+          "cat": "maths_theory",
+          "unit": "cm07",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 2892,
+          "title": "Rapid Theory Sweep: Inequalities (Inequalities)",
+          "custom": true,
+          "was": [
+            714,
+            744
+          ],
+          "loggedMin": 48,
+          "completedAt": "2026-11-24T06:05:58.818Z",
+          "brk": [
+            695,
+            700
+          ]
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwawr",
+          "start": 700,
+          "end": 715,
+          "orig": [
+            749,
+            764
+          ],
+          "ideal": 15,
+          "cat": "maths_theory",
+          "unit": "cm08",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Angular Measures (Angular Measures)",
+          "custom": true,
+          "was": [
+            749,
+            764
+          ],
+          "loggedMin": 15,
+          "completedAt": "2026-11-24T06:50:31.819Z",
+          "brk": [
+            740,
+            740
+          ]
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwaws",
+          "start": 740,
+          "end": 770,
+          "orig": [
+            769,
+            799
+          ],
+          "ideal": 30,
+          "cat": "maths_theory",
+          "unit": "cm09",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 2370,
+          "title": "Rapid Theory Sweep: Trigonometric Functions (Trigonometric Functions)",
+          "custom": true,
+          "was": [
+            769,
+            799
+          ],
+          "loggedMin": 40,
+          "completedAt": "2026-11-24T07:59:45.752Z",
+          "brk": [
+            824,
+            825
+          ]
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwawt",
+          "start": 829,
+          "end": 859,
+          "orig": [
+            804,
+            834
+          ],
+          "ideal": 30,
+          "cat": "maths_theory",
+          "unit": "cm10",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 3157,
+          "title": "Rapid Theory Sweep: Trigonometric Identities (Trigonometric Identities)",
+          "custom": true,
+          "was": [
+            804,
+            834
+          ],
+          "loggedMin": 53,
+          "completedAt": "2026-11-24T09:07:42.652Z",
+          "brk": [
+            877,
+            882
+          ]
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwawu",
+          "start": 899,
+          "end": 914,
+          "orig": [
+            839,
+            854
+          ],
+          "ideal": 15,
+          "cat": "maths_theory",
+          "unit": "cm15",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 17308,
+          "title": "Rapid Theory Sweep: Sine & Cosine Rules (Sine & Cosine Rules)",
+          "custom": true,
+          "was": [
+            839,
+            854
+          ],
+          "loggedMin": 288,
+          "completedAt": "2026-11-24T14:18:19.696Z"
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwaww",
+          "start": 902,
+          "end": 932,
+          "orig": [
+            879,
+            909
+          ],
+          "ideal": 30,
+          "cat": "maths_theory",
+          "unit": "cm20",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Limits & Continuity (Limits & Continuity)",
+          "custom": true,
+          "was": [
+            879,
+            909
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwawx",
+          "start": 939,
+          "end": 984,
+          "orig": [
+            914,
+            959
+          ],
+          "ideal": 45,
+          "cat": "maths_theory",
+          "unit": "cm21",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Differentiation (Differentiation)",
+          "custom": true,
+          "was": [
+            914,
+            959
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwawy",
+          "start": 989,
+          "end": 1019,
+          "orig": [
+            964,
+            994
+          ],
+          "ideal": 30,
+          "cat": "maths_theory",
+          "unit": "cm24",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Function Behaviour (Function Behaviour)",
+          "custom": true,
+          "was": [
+            964,
+            994
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwawz",
+          "start": 1024,
+          "end": 1069,
+          "orig": [
+            999,
+            1044
+          ],
+          "ideal": 45,
+          "cat": "maths_theory",
+          "unit": "cm25",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Integration (Integration)",
+          "custom": true,
+          "was": [
+            999,
+            1044
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwawv",
+          "start": 1203,
+          "end": 1218,
+          "orig": [
+            859,
+            874
+          ],
+          "ideal": 15,
+          "cat": "maths_theory",
+          "unit": "cm16",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Inverse Trig Functions (Inverse Trig Functions)",
+          "custom": true,
+          "was": [
+            859,
+            874
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwaw11",
+          "start": 1243,
+          "end": 1273,
+          "orig": [
+            1069,
+            1099
+          ],
+          "ideal": 30,
+          "cat": "maths_theory",
+          "unit": "cm18",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Straight Line Geometry (Straight Line Geometry)",
+          "custom": true,
+          "was": [
+            1069,
+            1099
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwaw17",
+          "start": 1259,
+          "end": 1349,
+          "orig": [
+            1234,
+            1324
+          ],
+          "ideal": 90,
+          "cat": "maths_theory",
+          "unit": "cm24",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Permutations & Combinations (Permutations & Combinations)",
+          "custom": true,
+          "was": [
+            1234,
+            1324
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwaw10",
+          "start": 1312,
+          "end": 1327,
+          "orig": [
+            1049,
+            1064
+          ],
+          "ideal": 15,
+          "cat": "maths_theory",
+          "unit": "cm17",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Cartesian Axes (Cartesian Axes)",
+          "custom": true,
+          "was": [
+            1049,
+            1064
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwaw14",
+          "start": 1318,
+          "end": 1348,
+          "orig": [
+            1144,
+            1174
+          ],
+          "ideal": 30,
+          "cat": "maths_theory",
+          "unit": "cm21",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Infinite Series (Infinite Series)",
+          "custom": true,
+          "was": [
+            1144,
+            1174
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwaw13",
+          "start": 1333,
+          "end": 1348,
+          "orig": [
+            1124,
+            1139
+          ],
+          "ideal": 15,
+          "cat": "maths_theory",
+          "unit": "cm20",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Elementary Series (Elementary Series)",
+          "custom": true,
+          "was": [
+            1124,
+            1139
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwaw15",
+          "start": 1353,
+          "end": 1368,
+          "orig": [
+            1179,
+            1194
+          ],
+          "ideal": 15,
+          "cat": "maths_theory",
+          "unit": "cm22",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Binomial Expansion (Binomial Expansion)",
+          "custom": true,
+          "was": [
+            1179,
+            1194
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwaw16",
+          "start": 1373,
+          "end": 1403,
+          "orig": [
+            1199,
+            1229
+          ],
+          "ideal": 30,
+          "cat": "maths_theory",
+          "unit": "cm23",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Complex Numbers (Complex Numbers)",
+          "custom": true,
+          "was": [
+            1199,
+            1229
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwaw18",
+          "start": 1408,
+          "end": 1423,
+          "orig": [
+            1329,
+            1344
+          ],
+          "ideal": 15,
+          "cat": "maths_theory",
+          "unit": "cm25",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Matrices (Matrices)",
+          "custom": true,
+          "was": [
+            1329,
+            1344
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwaw12",
+          "start": 1448,
+          "end": 1463,
+          "orig": [
+            1104,
+            1119
+          ],
+          "ideal": 15,
+          "cat": "maths_theory",
+          "unit": "cm19",
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 51016,
+          "title": "Rapid Theory Sweep: Mathematical Induction (Mathematical Induction)",
+          "custom": true,
+          "was": [
+            1104,
+            1119
+          ],
+          "completedAt": "2026-11-24T18:53:00.000Z"
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwaw1c",
+          "start": 1449,
+          "end": 1494,
+          "orig": [
+            1424,
+            1469
+          ],
+          "ideal": 45,
+          "cat": "maths_theory",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Probability (Probability)",
+          "custom": true,
+          "was": [
+            1424,
+            1469
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwaw1a",
+          "start": 1468,
+          "end": 1498,
+          "orig": [
+            1369,
+            1399
+          ],
+          "ideal": 30,
+          "cat": "maths_theory",
+          "unit": "cm27",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Tangents to Circle (Tangents to Circle)",
+          "custom": true,
+          "was": [
+            1369,
+            1399
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwaw19",
+          "start": 1474,
+          "end": 1489,
+          "orig": [
+            1349,
+            1364
+          ],
+          "ideal": 15,
+          "cat": "maths_theory",
+          "unit": "cm26",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Circle Geometry (Circle Geometry)",
+          "custom": true,
+          "was": [
+            1349,
+            1364
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-24hg_mwu6kwaw1b",
+          "start": 1485,
+          "end": 1500,
+          "orig": [
+            1404,
+            1419
+          ],
+          "ideal": 15,
+          "cat": "maths_theory",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Vectors (Vectors)",
+          "custom": true,
+          "was": [
+            1404,
+            1419
+          ],
+          "expired": true,
+          "needsTrade": true
+        }
+      ],
+      "cutoff": 1500,
+      "focus": "theory",
+      "intensity": "hard"
+    },
+    "2026-11-25": {
+      "track": "class",
+      "class": [
+        {
+          "id": "2026-11-25c1",
+          "start": 300,
+          "end": 900,
+          "orig": [
+            300,
+            900
+          ],
+          "ideal": 600,
+          "cat": "class_session",
+          "unit": null,
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 0,
+          "title": "[SCHOOL] School Day — depart 5:00 AM · home 3:00 PM",
+          "loggedMin": 600,
+          "completedAt": "2026-11-25T08:52:56.119Z"
+        },
+        {
+          "id": "2026-11-25cbrk_mwvvtdmf1",
+          "start": 857,
+          "end": 858,
+          "orig": [
+            857,
+            858
+          ],
+          "ideal": 1,
+          "loggedMin": 0,
+          "cat": "adaptive_buffer",
+          "status": "completed",
+          "completedAt": "2026-11-25T08:48:55.095Z",
+          "elapsedSec": 0,
+          "title": "Break Anchor",
+          "hiddenAnchor": true,
+          "brk": [
+            858,
+            863
+          ]
+        },
+        {
+          "id": "2026-11-25c3",
+          "start": 870,
+          "end": 920,
+          "orig": [
+            1140,
+            1190
+          ],
+          "ideal": 50,
+          "cat": "vtaper",
+          "unit": null,
+          "stage": 1,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Calisthenics Stage 1: Upper-body push, pull & core foundation",
+          "was": [
+            1140,
+            1190
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-25c2",
+          "start": 930,
+          "end": 1125,
+          "orig": [
+            930,
+            1125
+          ],
+          "ideal": 195,
+          "cat": "class_session",
+          "unit": null,
+          "stage": null,
+          "status": "completed",
+          "elapsedSec": 34048,
+          "title": "[FIXED CLASS] Wednesday Maths Paper Class",
+          "completedAt": "2026-11-25T13:15:00.000Z"
+        },
+        {
+          "id": "2026-11-25c0",
+          "start": 1130,
+          "end": 1160,
+          "orig": [
+            255,
+            285
+          ],
+          "ideal": 30,
+          "cat": "walk",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Wake Up & Morning Exercise (30 min)",
+          "was": [
+            255,
+            285
+          ],
+          "skippedAt": 1795596783679,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-25cg_mwvvw1as1",
+          "start": 1205,
+          "end": 1265,
+          "orig": [
+            1285,
+            1345
+          ],
+          "ideal": 60,
+          "cat": "maths_theory",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Real Numbers & Inequalities (Real Numbers & Inequalities)",
+          "custom": true,
+          "was": [
+            1285,
+            1345
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-25cg_mwvvw1as2",
+          "start": 1275,
+          "end": 1335,
+          "orig": [
+            1350,
+            1410
+          ],
+          "ideal": 60,
+          "cat": "maths_theory",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Single Variable Functions (Single Variable Functions)",
+          "custom": true,
+          "was": [
+            1350,
+            1410
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-25cg_mwvvw1as3",
+          "start": 1353,
+          "end": 1413,
+          "orig": [
+            1415,
+            1475
+          ],
+          "ideal": 60,
+          "cat": "maths_theory",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Quadratic Functions (Quadratic Functions)",
+          "custom": true,
+          "was": [
+            1415,
+            1475
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-25cg_mwvw8hrt1",
+          "start": 1363,
+          "end": 1393,
+          "orig": [
+            870,
+            900
+          ],
+          "ideal": 30,
+          "cat": "maths_theory",
+          "unit": "cm16",
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Inverse Trig Functions (Inverse Trig Functions)",
+          "custom": true,
+          "was": [
+            870,
+            900
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-25cg_mwvw33615",
+          "start": 1418,
+          "end": 1478,
+          "orig": [
+            1455,
+            1515
+          ],
+          "ideal": 60,
+          "cat": "maths_theory",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Manipulates Vectors (ma01)",
+          "custom": true,
+          "was": [
+            1455,
+            1515
+          ],
+          "expired": true,
+          "needsTrade": true
+        },
+        {
+          "id": "2026-11-25cg_mwvvw1as4",
+          "start": 1483,
+          "end": 1543,
+          "orig": [
+            1480,
+            1540
+          ],
+          "ideal": 60,
+          "cat": "maths_theory",
+          "unit": null,
+          "stage": null,
+          "status": "missed",
+          "elapsedSec": 0,
+          "title": "Rapid Theory Sweep: Polynomial Functions (Polynomial Functions)",
+          "custom": true,
+          "was": [
+            1480,
+            1540
+          ],
+          "expired": true,
+          "needsTrade": true
+        }
+      ],
+      "focus": "balanced",
+      "intensity": "hard"
+    },
+    "2026-11-26": {
+      "track": "home"
+    }
+  },
+  "theoryUnits": {
+    "ch01": true,
+    "cm01": true,
+    "ph01": true,
+    "ph02": false,
+    "ch02": true,
+    "cm02": true,
+    "cm09": true,
+    "ch09": false,
+    "ch06": true,
+    "cm04": true,
+    "cm05": true,
+    "cm07": true,
+    "cm08": true,
+    "cm10": true,
+    "cm15": true,
+    "ch11": true,
+    "cm19": true
+  },
+  "unitMarks": {
+    "ph01": {
+      "2024": {
+        "mg": 26,
+        "mt": 40,
+        "sg": 0,
+        "st": 100,
+        "eg": 0,
+        "et": 0
+      }
+    }
+  },
+  "units": {
+    "cm01": false,
+    "cm02": false,
+    "cm03": false,
+    "cm04": false,
+    "cm05": false,
+    "cm06": false,
+    "cm07": false,
+    "cm08": false,
+    "cm09": false,
+    "cm10": false,
+    "cm11": false,
+    "cm12": false,
+    "cm13": false,
+    "cm14": false,
+    "cm15": false,
+    "cm16": false,
+    "cm17": false,
+    "cm18": false,
+    "cm19": false,
+    "cm20": false,
+    "cm21": false,
+    "cm22": false,
+    "cm23": false,
+    "cm24": false,
+    "cm25": false,
+    "cm26": false,
+    "cm27": false,
+    "cm28": false,
+    "cm29": false,
+    "cm30": false,
+    "cm31": false,
+    "cm32": false,
+    "cm33": false,
+    "cm34": false,
+    "cm35": false,
+    "cm36": false,
+    "cm37": false,
+    "cm38": false,
+    "cm39": false,
+    "cm40": false,
+    "cm41": false,
+    "cm42": false,
+    "cm43": false,
+    "cm44": false,
+    "ph01": false,
+    "ph02": false,
+    "ph03": false,
+    "ph04": false,
+    "ph05": false,
+    "ph06": false,
+    "ph07": false,
+    "ph08": false,
+    "ph09": false,
+    "ph10": false,
+    "ph11": false,
+    "ch01": false,
+    "ch02": false,
+    "ch03": false,
+    "ch04": false,
+    "ch05": false,
+    "ch06": false,
+    "ch07": false,
+    "ch08": false,
+    "ch09": false,
+    "ch10": false,
+    "ch11": false,
+    "ch12": false,
+    "ch13": false,
+    "ch14": false
+  },
+  "intensity": "hard",
+  "rev": 287,
+  "updated": 1795654634098,
+  "focus": "balanced",
+  "xpSpent": 0,
+  "cutoffSeen": 1560,
+  "paperLog": {},
+  "pastPapers": {},
+  "sprint": {
+    "tags": {}
+  }
+}

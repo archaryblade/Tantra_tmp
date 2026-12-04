@@ -1,0 +1,1207 @@
+{
+  "meta": {
+    "title": "Study Worklog — Tantra Nous",
+    "start": "2026-11-17",
+    "theoryDeadline": "2026-12-31",
+    "termTest": "2027-08-02",
+    "examDate": "2027-08-02",
+    "paperGoal": 120,
+    "base": {
+      "term": 22,
+      "vtaper": 24,
+      "al": 32
+    },
+    "focus": "balanced",
+    "font": {
+      "family": "Noto Sans Sinhala",
+      "file": "NotoSansSinhalaUI-Regular.ttf"
+    }
+  },
+  "categories": {
+    "maths_theory": {
+      "label": "Maths Theory (Rapid)",
+      "subj": "maths"
+    },
+    "maths_practice": {
+      "label": "Maths Past Paper",
+      "subj": "maths",
+      "isPaper": true
+    },
+    "physics_theory": {
+      "label": "Physics Theory (Rapid)",
+      "subj": "physics"
+    },
+    "physics_practice": {
+      "label": "Physics Past Paper",
+      "subj": "physics",
+      "isPaper": true
+    },
+    "chem_theory": {
+      "label": "Chem Theory (Rapid)",
+      "subj": "chemistry"
+    },
+    "chem_practice": {
+      "label": "Chem Past Paper",
+      "subj": "chemistry",
+      "isPaper": true
+    },
+    "special_study": {
+      "label": "Special Study",
+      "subj": "recall"
+    },
+    "vtaper": {
+      "label": "Calisthenics & Strength",
+      "subj": "vtaper"
+    },
+    "english": {
+      "label": "English Book",
+      "subj": "english"
+    },
+    "recall": {
+      "label": "Spaced Recall",
+      "subj": "recall"
+    },
+    "class_session": {
+      "label": "School / Fixed Class",
+      "subj": "class"
+    },
+    "adaptive_buffer": {
+      "label": "Adaptive Break",
+      "subj": "buffer"
+    },
+    "walk": {
+      "label": "Morning Exercise / Cardio Walk",
+      "subj": "vtaper"
+    }
+  },
+  "units": [
+    {
+      "id": "cm01",
+      "code": "Maths 01",
+      "subject": "maths",
+      "title": "Real Numbers & Inequalities",
+      "periods": 12,
+      "allocMin": 29,
+      "part": "pure"
+    },
+    {
+      "id": "cm02",
+      "code": "Maths 02",
+      "subject": "maths",
+      "title": "Functions & Graphs",
+      "periods": 15,
+      "allocMin": 36,
+      "part": "pure"
+    },
+    {
+      "id": "cm03",
+      "code": "Maths 03",
+      "subject": "maths",
+      "title": "Quadratic Functions",
+      "periods": 15,
+      "allocMin": 36,
+      "part": "pure"
+    },
+    {
+      "id": "cm04",
+      "code": "Maths 04",
+      "subject": "maths",
+      "title": "Polynomials & Rational Functions",
+      "periods": 15,
+      "allocMin": 36,
+      "part": "pure"
+    },
+    {
+      "id": "cm05",
+      "code": "Maths 05",
+      "subject": "maths",
+      "title": "Partial Fractions",
+      "periods": 10,
+      "allocMin": 24,
+      "part": "pure"
+    },
+    {
+      "id": "cm06",
+      "code": "Maths 06",
+      "subject": "maths",
+      "title": "Indices & Logarithms",
+      "periods": 12,
+      "allocMin": 29,
+      "part": "pure"
+    },
+    {
+      "id": "cm07",
+      "code": "Maths 07",
+      "subject": "maths",
+      "title": "Permutations & Combinations",
+      "periods": 18,
+      "allocMin": 43,
+      "part": "pure"
+    },
+    {
+      "id": "cm08",
+      "code": "Maths 08",
+      "subject": "maths",
+      "title": "Binomial Expansion",
+      "periods": 12,
+      "allocMin": 29,
+      "part": "pure"
+    },
+    {
+      "id": "cm09",
+      "code": "Maths 09",
+      "subject": "maths",
+      "title": "Mathematical Induction",
+      "periods": 10,
+      "allocMin": 24,
+      "part": "pure"
+    },
+    {
+      "id": "cm10",
+      "code": "Maths 10",
+      "subject": "maths",
+      "title": "Finite & Infinite Series",
+      "periods": 18,
+      "allocMin": 43,
+      "part": "pure"
+    },
+    {
+      "id": "cm11",
+      "code": "Maths 11",
+      "subject": "maths",
+      "title": "Matrices & Determinants",
+      "periods": 16,
+      "allocMin": 38,
+      "part": "pure"
+    },
+    {
+      "id": "cm12",
+      "code": "Maths 12",
+      "subject": "maths",
+      "title": "Complex Numbers",
+      "periods": 18,
+      "allocMin": 43,
+      "part": "pure"
+    },
+    {
+      "id": "cm13",
+      "code": "Maths 13",
+      "subject": "maths",
+      "title": "Trigonometric Identities",
+      "periods": 16,
+      "allocMin": 38,
+      "part": "pure"
+    },
+    {
+      "id": "cm14",
+      "code": "Maths 14",
+      "subject": "maths",
+      "title": "Trigonometric Equations",
+      "periods": 14,
+      "allocMin": 34,
+      "part": "pure"
+    },
+    {
+      "id": "cm15",
+      "code": "Maths 15",
+      "subject": "maths",
+      "title": "Sine & Cosine Rules",
+      "periods": 12,
+      "allocMin": 29,
+      "part": "pure"
+    },
+    {
+      "id": "cm16",
+      "code": "Maths 16",
+      "subject": "maths",
+      "title": "Inverse Trig Functions",
+      "periods": 10,
+      "allocMin": 24,
+      "part": "pure"
+    },
+    {
+      "id": "cm17",
+      "code": "Maths 17",
+      "subject": "maths",
+      "title": "Straight Line Geometry",
+      "periods": 18,
+      "allocMin": 43,
+      "part": "pure"
+    },
+    {
+      "id": "cm18",
+      "code": "Maths 18",
+      "subject": "maths",
+      "title": "Pair of Straight Lines",
+      "periods": 10,
+      "allocMin": 24,
+      "part": "pure"
+    },
+    {
+      "id": "cm19",
+      "code": "Maths 19",
+      "subject": "maths",
+      "title": "Circle Geometry",
+      "periods": 18,
+      "allocMin": 43,
+      "part": "pure"
+    },
+    {
+      "id": "cm20",
+      "code": "Maths 20",
+      "subject": "maths",
+      "title": "Limits & Continuity",
+      "periods": 14,
+      "allocMin": 34,
+      "part": "pure"
+    },
+    {
+      "id": "cm21",
+      "code": "Maths 21",
+      "subject": "maths",
+      "title": "Standard Derivatives",
+      "periods": 16,
+      "allocMin": 38,
+      "part": "pure"
+    },
+    {
+      "id": "cm22",
+      "code": "Maths 22",
+      "subject": "maths",
+      "title": "Implicit & Parametric Diff.",
+      "periods": 14,
+      "allocMin": 34,
+      "part": "pure"
+    },
+    {
+      "id": "cm23",
+      "code": "Maths 23",
+      "subject": "maths",
+      "title": "Tangents, Normals & Rates",
+      "periods": 14,
+      "allocMin": 34,
+      "part": "pure"
+    },
+    {
+      "id": "cm24",
+      "code": "Maths 24",
+      "subject": "maths",
+      "title": "Maxima, Minima & Curves",
+      "periods": 18,
+      "allocMin": 43,
+      "part": "pure"
+    },
+    {
+      "id": "cm25",
+      "code": "Maths 25",
+      "subject": "maths",
+      "title": "Indefinite Integration",
+      "periods": 16,
+      "allocMin": 38,
+      "part": "pure"
+    },
+    {
+      "id": "cm26",
+      "code": "Maths 26",
+      "subject": "maths",
+      "title": "Integration by Parts/Partial",
+      "periods": 16,
+      "allocMin": 38,
+      "part": "pure"
+    },
+    {
+      "id": "cm27",
+      "code": "Maths 27",
+      "subject": "maths",
+      "title": "Definite Integrals",
+      "periods": 14,
+      "allocMin": 34,
+      "part": "pure"
+    },
+    {
+      "id": "cm28",
+      "code": "Maths 28",
+      "subject": "maths",
+      "title": "Area & Volume of Revolution",
+      "periods": 14,
+      "allocMin": 34,
+      "part": "pure"
+    },
+    {
+      "id": "cm29",
+      "code": "Maths 29",
+      "subject": "maths",
+      "title": "Differential Equations",
+      "periods": 12,
+      "allocMin": 29,
+      "part": "pure"
+    },
+    {
+      "id": "cm30",
+      "code": "Maths 30",
+      "subject": "maths",
+      "title": "Vector Algebra",
+      "periods": 16,
+      "allocMin": 38,
+      "part": "applied"
+    },
+    {
+      "id": "cm31",
+      "code": "Maths 31",
+      "subject": "maths",
+      "title": "Position Vectors",
+      "periods": 12,
+      "allocMin": 29,
+      "part": "applied"
+    },
+    {
+      "id": "cm32",
+      "code": "Maths 32",
+      "subject": "maths",
+      "title": "Coplanar Forces & Equilibrium",
+      "periods": 14,
+      "allocMin": 34,
+      "part": "applied"
+    },
+    {
+      "id": "cm33",
+      "code": "Maths 33",
+      "subject": "maths",
+      "title": "Moments & Couples",
+      "periods": 14,
+      "allocMin": 34,
+      "part": "applied"
+    },
+    {
+      "id": "cm34",
+      "code": "Maths 34",
+      "subject": "maths",
+      "title": "Rigid Body & Friction",
+      "periods": 16,
+      "allocMin": 38,
+      "part": "applied"
+    },
+    {
+      "id": "cm35",
+      "code": "Maths 35",
+      "subject": "maths",
+      "title": "Jointed Rods & Frameworks",
+      "periods": 10,
+      "allocMin": 24,
+      "part": "applied"
+    },
+    {
+      "id": "cm36",
+      "code": "Maths 36",
+      "subject": "maths",
+      "title": "Centre of Mass",
+      "periods": 12,
+      "allocMin": 29,
+      "part": "applied"
+    },
+    {
+      "id": "cm37",
+      "code": "Maths 37",
+      "subject": "maths",
+      "title": "Rectilinear Motion",
+      "periods": 12,
+      "allocMin": 29,
+      "part": "applied"
+    },
+    {
+      "id": "cm38",
+      "code": "Maths 38",
+      "subject": "maths",
+      "title": "Variable Acceleration",
+      "periods": 10,
+      "allocMin": 24,
+      "part": "applied"
+    },
+    {
+      "id": "cm39",
+      "code": "Maths 39",
+      "subject": "maths",
+      "title": "Relative Velocity",
+      "periods": 12,
+      "allocMin": 29,
+      "part": "applied"
+    },
+    {
+      "id": "cm40",
+      "code": "Maths 40",
+      "subject": "maths",
+      "title": "Projectiles",
+      "periods": 14,
+      "allocMin": 34,
+      "part": "applied"
+    },
+    {
+      "id": "cm41",
+      "code": "Maths 41",
+      "subject": "maths",
+      "title": "Newton’s Laws & Pulleys",
+      "periods": 14,
+      "allocMin": 34,
+      "part": "applied"
+    },
+    {
+      "id": "cm42",
+      "code": "Maths 42",
+      "subject": "maths",
+      "title": "Work, Power, Energy & Impulse",
+      "periods": 14,
+      "allocMin": 34,
+      "part": "applied"
+    },
+    {
+      "id": "cm43",
+      "code": "Maths 43",
+      "subject": "maths",
+      "title": "Circular Motion & SHM",
+      "periods": 14,
+      "allocMin": 34,
+      "part": "applied"
+    },
+    {
+      "id": "cm44",
+      "code": "Maths 44",
+      "subject": "maths",
+      "title": "Probability & Statistics",
+      "periods": 14,
+      "allocMin": 34,
+      "part": "applied"
+    },
+    {
+      "id": "ph01",
+      "code": "Physics 01",
+      "subject": "physics",
+      "title": "Measurement",
+      "periods": 30,
+      "allocMin": 71
+    },
+    {
+      "id": "ph02",
+      "code": "Physics 02",
+      "subject": "physics",
+      "title": "Mechanics",
+      "periods": 110,
+      "allocMin": 260
+    },
+    {
+      "id": "ph03",
+      "code": "Physics 03",
+      "subject": "physics",
+      "title": "Oscillations & Waves",
+      "periods": 100,
+      "allocMin": 236
+    },
+    {
+      "id": "ph04",
+      "code": "Physics 04",
+      "subject": "physics",
+      "title": "Thermal Physics",
+      "periods": 60,
+      "allocMin": 142
+    },
+    {
+      "id": "ph05",
+      "code": "Physics 05",
+      "subject": "physics",
+      "title": "Gravitational Field",
+      "periods": 20,
+      "allocMin": 47
+    },
+    {
+      "id": "ph06",
+      "code": "Physics 06",
+      "subject": "physics",
+      "title": "Electrostatic Field",
+      "periods": 60,
+      "allocMin": 142
+    },
+    {
+      "id": "ph07",
+      "code": "Physics 07",
+      "subject": "physics",
+      "title": "Magnetic Field",
+      "periods": 40,
+      "allocMin": 94
+    },
+    {
+      "id": "ph08",
+      "code": "Physics 08",
+      "subject": "physics",
+      "title": "Current Electricity",
+      "periods": 70,
+      "allocMin": 165
+    },
+    {
+      "id": "ph09",
+      "code": "Physics 09",
+      "subject": "physics",
+      "title": "Electronics",
+      "periods": 40,
+      "allocMin": 94
+    },
+    {
+      "id": "ph10",
+      "code": "Physics 10",
+      "subject": "physics",
+      "title": "Mechanical Properties of Matter",
+      "periods": 40,
+      "allocMin": 94
+    },
+    {
+      "id": "ph11",
+      "code": "Physics 11",
+      "subject": "physics",
+      "title": "Matter & Radiation",
+      "periods": 30,
+      "allocMin": 71
+    },
+    {
+      "id": "ch01",
+      "code": "Chem 01",
+      "subject": "chemistry",
+      "title": "Atomic Structure",
+      "periods": 35,
+      "allocMin": 252
+    },
+    {
+      "id": "ch02",
+      "code": "Chem 02",
+      "subject": "chemistry",
+      "title": "Structure & Bonding",
+      "periods": 35,
+      "allocMin": 252
+    },
+    {
+      "id": "ch03",
+      "code": "Chem 03",
+      "subject": "chemistry",
+      "title": "Chemical Calculations",
+      "periods": 37,
+      "allocMin": 266
+    },
+    {
+      "id": "ch04",
+      "code": "Chem 04",
+      "subject": "chemistry",
+      "title": "Gaseous State of Matter",
+      "periods": 32,
+      "allocMin": 230
+    },
+    {
+      "id": "ch05",
+      "code": "Chem 05",
+      "subject": "chemistry",
+      "title": "Energetics",
+      "periods": 41,
+      "allocMin": 295
+    },
+    {
+      "id": "ch06",
+      "code": "Chem 06",
+      "subject": "chemistry",
+      "title": "s, p & d Block Elements",
+      "periods": 64,
+      "allocMin": 461
+    },
+    {
+      "id": "ch07",
+      "code": "Chem 07",
+      "subject": "chemistry",
+      "title": "Basic Concepts of Organic Chemistry",
+      "periods": 17,
+      "allocMin": 122
+    },
+    {
+      "id": "ch08",
+      "code": "Chem 08",
+      "subject": "chemistry",
+      "title": "Hydrocarbons & Halohydrocarbons",
+      "periods": 46,
+      "allocMin": 331
+    },
+    {
+      "id": "ch09",
+      "code": "Chem 09",
+      "subject": "chemistry",
+      "title": "Oxygen-Containing Organic",
+      "periods": 46,
+      "allocMin": 331
+    },
+    {
+      "id": "ch10",
+      "code": "Chem 10",
+      "subject": "chemistry",
+      "title": "Nitrogen-Containing Organic",
+      "periods": 14,
+      "allocMin": 101
+    },
+    {
+      "id": "ch11",
+      "code": "Chem 11",
+      "subject": "chemistry",
+      "title": "Chemical Kinetics",
+      "periods": 41,
+      "allocMin": 295
+    },
+    {
+      "id": "ch12",
+      "code": "Chem 12",
+      "subject": "chemistry",
+      "title": "Equilibrium",
+      "periods": 94,
+      "allocMin": 677
+    },
+    {
+      "id": "ch13",
+      "code": "Chem 13",
+      "subject": "chemistry",
+      "title": "Electrochemistry",
+      "periods": 33,
+      "allocMin": 238
+    },
+    {
+      "id": "ch14",
+      "code": "Chem 14",
+      "subject": "chemistry",
+      "title": "Industrial & Environmental Chem",
+      "periods": 65,
+      "allocMin": 468
+    }
+  ],
+  "vtaper": [
+    {
+      "stage": 1,
+      "label": "Stage 1: Upper-body strength foundation",
+      "short": "Upper-body push, pull & core foundation",
+      "exercises": [
+        {
+          "name": "Calisthenics: vertical push (shoulders)",
+          "prescription": "4 sets × 8–10 reps · slow 4-second lowering · 2 min rest",
+          "cue": "Full range of motion; keep elbows tucked and core braced."
+        },
+        {
+          "name": "Calisthenics: horizontal push (chest & triceps)",
+          "prescription": "4 sets × 10 reps · 2-second pause at the bottom",
+          "cue": "Move to a harder variation once every rep feels easy."
+        },
+        {
+          "name": "Calisthenics: horizontal pull (back)",
+          "prescription": "4 sets × 10 reps · 2-second squeeze at the top",
+          "cue": "Lead with the elbows and keep the torso still."
+        },
+        {
+          "name": "Core control (static holds & slow reps)",
+          "prescription": "3 sets × 45–60s hold + slow controlled reps",
+          "cue": "Keep the pelvis tucked and the ribs down."
+        }
+      ]
+    },
+    {
+      "stage": 2,
+      "label": "Stage 2: Progressive overload & volume",
+      "short": "Progressive overload: push, pull & core",
+      "exercises": [
+        {
+          "name": "Calisthenics: vertical push (shoulders)",
+          "prescription": "5 sets × 8–10 reps · slow 4-second lowering · 2 min rest",
+          "cue": "Full range of motion; keep elbows tucked and core braced."
+        },
+        {
+          "name": "Calisthenics: horizontal push (chest & triceps)",
+          "prescription": "5 sets × 12 reps · 2-second pause at the bottom",
+          "cue": "Move to a harder variation once every rep feels easy."
+        },
+        {
+          "name": "Calisthenics: horizontal pull (back)",
+          "prescription": "5 sets × 12 reps · 2-second squeeze at the top",
+          "cue": "Lead with the elbows and keep the torso still."
+        },
+        {
+          "name": "Core control (static holds & slow reps)",
+          "prescription": "4 sets × 45–60s hold + slow controlled reps",
+          "cue": "Keep the pelvis tucked and the ribs down."
+        }
+      ]
+    },
+    {
+      "stage": 3,
+      "label": "Stage 3: Peak volume & intensity techniques",
+      "short": "High-volume push, pull & core with drop sets",
+      "exercises": [
+        {
+          "name": "Calisthenics: vertical push (shoulders)",
+          "prescription": "5 sets × 8–10 reps · slow 4-second lowering · 2 min rest",
+          "cue": "Full range of motion; keep elbows tucked and core braced."
+        },
+        {
+          "name": "Calisthenics: horizontal push (chest & triceps)",
+          "prescription": "5 sets × 12 reps · 2-second pause at the bottom",
+          "cue": "Move to a harder variation once every rep feels easy."
+        },
+        {
+          "name": "Calisthenics: horizontal pull (back)",
+          "prescription": "5 sets × 12 reps · 2-second squeeze at the top",
+          "cue": "Lead with the elbows and keep the torso still."
+        },
+        {
+          "name": "Core control (static holds & slow reps)",
+          "prescription": "4 sets × 45–60s hold + slow controlled reps",
+          "cue": "Keep the pelvis tucked and the ribs down."
+        }
+      ]
+    },
+    {
+      "stage": 4,
+      "label": "Stage 4: Consolidation & conditioning",
+      "short": "Consolidation: full-range push, pull & core",
+      "exercises": [
+        {
+          "name": "Calisthenics: vertical push (shoulders)",
+          "prescription": "5 sets × 8–10 reps · slow 4-second lowering · 2 min rest",
+          "cue": "Full range of motion; keep elbows tucked and core braced."
+        },
+        {
+          "name": "Calisthenics: horizontal push (chest & triceps)",
+          "prescription": "5 sets × 15 reps · 2-second pause at the bottom",
+          "cue": "Move to a harder variation once every rep feels easy."
+        },
+        {
+          "name": "Calisthenics: horizontal pull (back)",
+          "prescription": "5 sets × 15 reps · 2-second squeeze at the top",
+          "cue": "Lead with the elbows and keep the torso still."
+        },
+        {
+          "name": "Core control (static holds & slow reps)",
+          "prescription": "4 sets × 45–60s hold + slow controlled reps",
+          "cue": "Keep the pelvis tucked and the ribs down."
+        }
+      ]
+    }
+  ],
+  "week": {
+    "class": {
+      "0": [
+        {
+          "time": "04:30 AM – 05:00 AM",
+          "cat": "walk",
+          "title": "Wake Up & Morning Exercise (30 min)"
+        },
+        {
+          "time": "05:30 AM – 04:30 PM",
+          "cat": "class_session",
+          "title": "[FIXED CLASS] Sunday Combined Maths Class — leave 5:30 AM · class from 7:00 AM · home ~4:30 PM"
+        },
+        {
+          "time": "05:15 PM – 06:05 PM",
+          "cat": "vtaper",
+          "title": "Calisthenics Stage {vt.stage}: {vt.short}"
+        },
+        {
+          "time": "06:30 PM – 08:30 PM",
+          "cat": "maths_practice",
+          "title": "Timed Combined Maths Past Paper ({paper})"
+        },
+        {
+          "time": "08:40 PM – 09:20 PM",
+          "cat": "recall",
+          "title": "Spaced Recall: Mistake Log & Formula Audit"
+        }
+      ],
+      "1": [
+        {
+          "time": "04:15 AM – 04:45 AM",
+          "cat": "walk",
+          "title": "Wake Up & Morning Exercise (30 min)"
+        },
+        {
+          "time": "05:00 AM – 03:00 PM",
+          "cat": "class_session",
+          "title": "[SCHOOL] School Day — depart 5:00 AM · home 3:00 PM"
+        },
+        {
+          "time": "03:30 PM – 05:00 PM",
+          "cat": "maths_theory",
+          "title": "Rapid Theory Sweep: {m.title}",
+          "unit": "m"
+        },
+        {
+          "time": "05:15 PM – 06:45 PM",
+          "cat": "physics_theory",
+          "title": "Rapid Theory Sweep: {p.title}",
+          "unit": "p"
+        },
+        {
+          "time": "07:00 PM – 07:50 PM",
+          "cat": "vtaper",
+          "title": "Calisthenics Stage {vt.stage}: {vt.short}"
+        },
+        {
+          "time": "08:00 PM – 10:30 PM",
+          "cat": "class_session",
+          "title": "[FIXED CLASS] Monday Chemistry Class"
+        }
+      ],
+      "2": [
+        {
+          "time": "04:15 AM – 04:45 AM",
+          "cat": "walk",
+          "title": "Wake Up & Morning Exercise (30 min)"
+        },
+        {
+          "time": "05:00 AM – 03:00 PM",
+          "cat": "class_session",
+          "title": "[SCHOOL] School Day — depart 5:00 AM · home 3:00 PM"
+        },
+        {
+          "time": "03:30 PM – 05:00 PM",
+          "cat": "chem_theory",
+          "title": "Rapid Theory Sweep: {c.title}",
+          "unit": "c"
+        },
+        {
+          "time": "05:15 PM – 06:45 PM",
+          "cat": "maths_theory",
+          "title": "Rapid Theory Sweep: {m.title}",
+          "unit": "m"
+        },
+        {
+          "time": "07:00 PM – 07:50 PM",
+          "cat": "vtaper",
+          "title": "Calisthenics Stage {vt.stage}: {vt.short}"
+        },
+        {
+          "time": "08:00 PM – 09:00 PM",
+          "cat": "physics_theory",
+          "title": "Rapid Theory Sweep: {p.title}",
+          "unit": "p"
+        }
+      ],
+      "3": [
+        {
+          "time": "04:15 AM – 04:45 AM",
+          "cat": "walk",
+          "title": "Wake Up & Morning Exercise (30 min)"
+        },
+        {
+          "time": "05:00 AM – 03:00 PM",
+          "cat": "class_session",
+          "title": "[SCHOOL] School Day — depart 5:00 AM · home 3:00 PM"
+        },
+        {
+          "time": "03:30 PM – 06:45 PM",
+          "cat": "class_session",
+          "title": "[FIXED CLASS] Wednesday Maths Paper Class"
+        },
+        {
+          "time": "07:00 PM – 07:50 PM",
+          "cat": "vtaper",
+          "title": "Calisthenics Stage {vt.stage}: {vt.short}"
+        },
+        {
+          "time": "08:00 PM – 09:00 PM",
+          "cat": "chem_theory",
+          "title": "Rapid Theory Sweep: {c.title}",
+          "unit": "c"
+        }
+      ],
+      "4": [
+        {
+          "time": "04:15 AM – 04:45 AM",
+          "cat": "walk",
+          "title": "Wake Up & Morning Exercise (30 min)"
+        },
+        {
+          "time": "05:00 AM – 03:00 PM",
+          "cat": "class_session",
+          "title": "[SCHOOL] School Day — depart 5:00 AM · home 3:00 PM"
+        },
+        {
+          "time": "03:15 PM – 03:55 PM",
+          "cat": "recall",
+          "title": "Spaced Recall: Mistake Log & Formula Audit"
+        },
+        {
+          "time": "04:00 PM – 09:00 PM",
+          "cat": "class_session",
+          "title": "[FIXED CLASS] Thursday Chemistry Class"
+        }
+      ],
+      "5": [
+        {
+          "time": "04:15 AM – 04:45 AM",
+          "cat": "walk",
+          "title": "Wake Up & Morning Exercise (30 min)"
+        },
+        {
+          "time": "05:00 AM – 03:00 PM",
+          "cat": "class_session",
+          "title": "[SCHOOL] School Day — depart 5:00 AM · home 3:00 PM"
+        },
+        {
+          "time": "03:30 PM – 05:00 PM",
+          "cat": "physics_theory",
+          "title": "Rapid Theory Sweep: {p.title}",
+          "unit": "p"
+        },
+        {
+          "time": "05:15 PM – 06:05 PM",
+          "cat": "vtaper",
+          "title": "Calisthenics Stage {vt.stage}: {vt.short}"
+        },
+        {
+          "time": "06:30 PM – 09:00 PM",
+          "cat": "class_session",
+          "title": "[FIXED CLASS] Friday Maths Class"
+        }
+      ],
+      "6": [
+        {
+          "time": "05:45 AM – 06:15 AM",
+          "cat": "walk",
+          "title": "Morning Cardio & Mobility (30 min)"
+        },
+        {
+          "time": "06:30 AM – 08:30 AM",
+          "cat": "maths_theory",
+          "title": "Rapid Theory Sweep: {m.title}",
+          "unit": "m"
+        },
+        {
+          "time": "08:45 AM – 10:30 AM",
+          "cat": "chem_theory",
+          "title": "Rapid Theory Sweep: {c.title}",
+          "unit": "c"
+        },
+        {
+          "time": "12:20 PM – 12:50 PM",
+          "cat": "recall",
+          "title": "Spaced Recall: Mistake Log & Formula Audit"
+        },
+        {
+          "time": "01:00 PM – 04:00 PM",
+          "cat": "class_session",
+          "title": "[FIXED CLASS] Saturday Physics Class"
+        },
+        {
+          "time": "04:15 PM – 05:05 PM",
+          "cat": "vtaper",
+          "title": "Calisthenics Stage {vt.stage}: {vt.short}"
+        },
+        {
+          "time": "05:20 PM – 07:50 PM",
+          "cat": "maths_practice",
+          "title": "Timed Combined Maths Past Paper ({paper})"
+        },
+        {
+          "time": "08:05 PM – 11:05 PM",
+          "cat": "physics_practice",
+          "title": "Physics Essay Paper ({p.title})",
+          "unit": "p"
+        }
+      ]
+    },
+    "home": [
+      {
+        "time": "05:45 AM – 06:15 AM",
+        "cat": "walk",
+        "title": "Morning Cardio & Mobility (30 min)"
+      },
+      {
+        "time": "06:30 AM – 08:00 AM",
+        "cat": "maths_theory",
+        "title": "Rapid Theory Sweep: {m.title}",
+        "unit": "m"
+      },
+      {
+        "time": "08:15 AM – 09:45 AM",
+        "cat": "chem_theory",
+        "title": "Rapid Theory Sweep: {c.title}",
+        "unit": "c"
+      },
+      {
+        "time": "10:00 AM – 11:30 AM",
+        "cat": "physics_theory",
+        "title": "Rapid Theory Sweep: {p.title}",
+        "unit": "p"
+      },
+      {
+        "time": "11:45 AM – 12:15 PM",
+        "cat": "recall",
+        "title": "Spaced Recall: Mistake Log & Formula Audit"
+      },
+      {
+        "time": "01:30 PM – 04:00 PM",
+        "cat": "maths_practice",
+        "title": "Timed Combined Maths Full Past Paper ({paper})"
+      },
+      {
+        "time": "04:15 PM – 05:05 PM",
+        "cat": "vtaper",
+        "title": "Calisthenics Stage {vt.stage}: {vt.short}"
+      },
+      {
+        "time": "05:20 PM – 07:50 PM",
+        "cat": "physics_practice",
+        "title": "Timed Physics Full Past Paper ({paper})"
+      },
+      {
+        "time": "08:05 PM – 10:05 PM",
+        "cat": "chem_practice",
+        "title": "Timed Chemistry Full Past Paper ({paper})"
+      }
+    ],
+    "homeDays": {
+      "0": [
+        {
+          "time": "04:30 AM – 05:00 AM",
+          "cat": "walk",
+          "title": "Wake Up & Morning Exercise (30 min)"
+        },
+        {
+          "time": "05:30 AM – 04:30 PM",
+          "cat": "class_session",
+          "title": "[FIXED CLASS] Sunday Combined Maths Class — leave 5:30 AM · class from 7:00 AM · home ~4:30 PM"
+        },
+        {
+          "time": "05:15 PM – 06:05 PM",
+          "cat": "vtaper",
+          "title": "Calisthenics Stage {vt.stage}: {vt.short}"
+        },
+        {
+          "time": "06:30 PM – 08:30 PM",
+          "cat": "maths_practice",
+          "title": "Timed Combined Maths Past Paper ({paper})"
+        },
+        {
+          "time": "08:40 PM – 09:20 PM",
+          "cat": "recall",
+          "title": "Spaced Recall: Mistake Log & Formula Audit"
+        }
+      ],
+      "6": [
+        {
+          "time": "05:45 AM – 06:15 AM",
+          "cat": "walk",
+          "title": "Morning Cardio & Mobility (30 min)"
+        },
+        {
+          "time": "06:30 AM – 08:30 AM",
+          "cat": "maths_theory",
+          "title": "Rapid Theory Sweep: {m.title}",
+          "unit": "m"
+        },
+        {
+          "time": "08:45 AM – 10:30 AM",
+          "cat": "chem_theory",
+          "title": "Rapid Theory Sweep: {c.title}",
+          "unit": "c"
+        },
+        {
+          "time": "12:20 PM – 12:50 PM",
+          "cat": "recall",
+          "title": "Spaced Recall: Mistake Log & Formula Audit"
+        },
+        {
+          "time": "01:00 PM – 04:00 PM",
+          "cat": "class_session",
+          "title": "[FIXED CLASS] Saturday Physics Class"
+        },
+        {
+          "time": "04:15 PM – 05:05 PM",
+          "cat": "vtaper",
+          "title": "Calisthenics Stage {vt.stage}: {vt.short}"
+        },
+        {
+          "time": "05:20 PM – 07:50 PM",
+          "cat": "maths_practice",
+          "title": "Timed Combined Maths Past Paper ({paper})"
+        },
+        {
+          "time": "08:05 PM – 11:05 PM",
+          "cat": "physics_practice",
+          "title": "Physics Essay Paper ({p.title})",
+          "unit": "p"
+        }
+      ]
+    }
+  },
+  "special": {
+    "2027-08-02": {
+      "class": [
+        {
+          "time": "08:00 AM – 01:00 PM",
+          "cat": "maths_practice",
+          "title": "G.C.E. A/L FINAL EXAMINATION",
+          "pin": true
+        }
+      ],
+      "home": [
+        {
+          "time": "08:00 AM – 01:00 PM",
+          "cat": "maths_practice",
+          "title": "G.C.E. A/L FINAL EXAMINATION",
+          "pin": true
+        }
+      ]
+    }
+  },
+  "scheduler": {
+    "cutoff": 1560,
+    "buffer": 5,
+    "modeBreaks": {
+      "hard": 5,
+      "normal": 15,
+      "light": 25
+    },
+    "presence": 60,
+    "cats": {
+      "walk": {
+        "rigid": true,
+        "window": [
+          300,
+          540
+        ],
+        "softWindow": true,
+        "latePenalty": 0.4
+      },
+      "vtaper": {
+        "rigid": true
+      },
+      "maths_theory": {
+        "minFrac": 0.6
+      },
+      "physics_theory": {
+        "minFrac": 0.6
+      },
+      "chem_theory": {
+        "minFrac": 0.6
+      },
+      "maths_practice": {
+        "minFrac": 0.85
+      },
+      "physics_practice": {
+        "minFrac": 0.85
+      },
+      "chem_practice": {
+        "minFrac": 0.85
+      },
+      "special_study": {
+        "minFrac": 0.5
+      },
+      "english": {
+        "minFrac": 0.5
+      },
+      "recall": {
+        "minFrac": 0.5
+      },
+      "adaptive_buffer": {
+        "minFrac": 0.5
+      }
+    },
+    "tradeCost": 1500
+  }
+}
