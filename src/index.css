@@ -947,7 +947,7 @@ html[data-visual-style='swiss_editorial'] .group > div[aria-hidden='true'] {
 html[data-visual-style='swiss_editorial'] main :is(.glass-panel:not(button), .glass-subtle:not(button)):not(.glass-overlay):not(.glass-popover):not(.app-select-content):not([class*='bg-']) {
   background-color: transparent !important;
   background-image: none !important;
-  border-color: transparent !important;
+  border-color: transparent;
   border-radius: 0px !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
@@ -973,8 +973,13 @@ html[data-visual-style='swiss_editorial'] main .insights-editorial-col {
 html[data-visual-style='swiss_editorial'] main section.glass-panel,
 html[data-visual-style='swiss_editorial'] main .group.glass-panel,
 html[data-visual-style='swiss_editorial'] main aside.glass-panel,
-html[data-visual-style='swiss_editorial'] main .insights-editorial-col {
-  border-bottom: 1px solid var(--glass-border) !important;
+html[data-visual-style='swiss_editorial'] main .insights-editorial-col,
+html[data-visual-style='swiss_editorial'] main .swiss-editorial-divider {
+  border-top-width: 0 !important;
+  border-right-width: 0 !important;
+  border-left-width: 0 !important;
+  border-bottom: 1px solid var(--glass-border-hi) !important;
+  border-radius: 0px !important;
   padding-left: 0 !important;
   padding-right: 0 !important;
 }

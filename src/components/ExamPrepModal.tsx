@@ -9,7 +9,7 @@ import {
   getUnitsForExamSubject,
   type ExamPrepRequest,
 } from '../lib/examPrep.ts';
-import { getSubjectDisplayName } from '../lib/studyEngine.ts';
+import { getSubjectDisplayName, normalizeSubjectId } from '../lib/studyEngine.ts';
 import { getSubjectLabelI18n } from '../lib/i18n.ts';
 import { useI18n } from '../hooks/useI18n.ts';
 import { translateUnitCode, translateUnitTitle } from '../lib/scheduleI18n.ts';
@@ -36,15 +36,18 @@ export const ExamPrepModal: React.FC<ExamPrepModalProps> = ({
     !db.academicProfile?.educationLevel || db.academicProfile.educationLevel === 'al';
   const activeSubjects = useMemo(() => getAllActiveSubjects(db, plan), [db, plan]);
   const activeExamSubjects = useMemo(() => getActiveExamSubjects(db, plan), [db, plan]);
-  const hasMaths = isAlLevel && activeExamSubjects.includes('maths');
-  const hasPhysics = isAlLevel && activeExamSubjects.includes('physics');
-  const hasChemistry = isAlLevel && activeExamSubjects.includes('chemistry');
-  const nonNieSubjects = useMemo(
+  const unitBackedSubjects = useMemo(
     () =>
-      activeSubjects.filter(
-        (s) => !isAlLevel || (s !== 'maths' && s !== 'physics' && s !== 'chemistry')
+      activeExamSubjects.filter((s) =>
+        plan.units.some((u) => normalizeSubjectId(u.subject) === s)
       ),
-    [activeSubjects, isAlLevel]
+    [activeExamSubjects, plan.units]
+  );
+  const unitBackedSet = useMemo(() => new Set(unitBackedSubjects), [unitBackedSubjects]);
+  const hasMaths = unitBackedSet.has('maths');
+  const nonNieSubjects = useMemo(
+    () => activeSubjects.filter((s) => !unitBackedSet.has(normalizeSubjectId(s))),
+    [activeSubjects, unitBackedSet]
   );
   const activeMathsPart = db.academicProfile?.mathsPart || 'all';
   const defaultSubject: string = hasMaths
@@ -53,11 +56,7 @@ export const ExamPrepModal: React.FC<ExamPrepModalProps> = ({
       : activeMathsPart === 'applied'
         ? 'applied_maths'
         : 'maths'
-    : hasPhysics
-      ? 'physics'
-      : hasChemistry
-        ? 'chemistry'
-        : activeSubjects[0] || 'all';
+    : unitBackedSubjects[0] || activeSubjects[0] || 'all';
 
   const [subject, setSubject] = useState<string>(defaultSubject);
   const [targetDate, setTargetDate] = useState(
@@ -69,19 +68,14 @@ export const ExamPrepModal: React.FC<ExamPrepModalProps> = ({
   const [unitFilter, setUnitFilter] = useState('');
 
   const subjectUnits = useMemo(
-    () =>
-      isAlLevel
-        ? getUnitsForExamSubject(plan.units, subject, undefined, activeExamSubjects)
-        : [],
-    [plan.units, subject, activeExamSubjects, isAlLevel]
+    () => getUnitsForExamSubject(plan.units, subject, undefined, activeExamSubjects),
+    [plan.units, subject, activeExamSubjects]
   );
 
   const [selectedUnitIds, setSelectedUnitIds] = useState<string[]>(() =>
-    isAlLevel
-      ? getUnitsForExamSubject(plan.units, defaultSubject, undefined, activeExamSubjects).map(
-          (u) => u.id
-        )
-      : []
+    getUnitsForExamSubject(plan.units, defaultSubject, undefined, activeExamSubjects).map(
+      (u) => u.id
+    )
   );
 
   useEffect(() => {
@@ -210,26 +204,18 @@ export const ExamPrepModal: React.FC<ExamPrepModalProps> = ({
                         },
                       ]
                     : []),
-                  ...(hasPhysics
-                    ? [
-                        {
-                          value: 'physics',
-                          label: isSi
-                            ? 'භෞතික විද්‍යාව (ඒකක 11)'
-                            : 'Physics (11 units · ph01–11)',
-                        },
-                      ]
-                    : []),
-                  ...(hasChemistry
-                    ? [
-                        {
-                          value: 'chemistry',
-                          label: isSi
-                            ? 'රසායන විද්‍යාව (ඒකක 14)'
-                            : 'Chemistry (14 units · ch01–14)',
-                        },
-                      ]
-                    : []),
+                  ...unitBackedSubjects
+                    .filter((subj) => subj !== 'maths')
+                    .map((subj) => {
+                      const count = plan.units.filter(
+                        (u) => normalizeSubjectId(u.subject) === subj
+                      ).length;
+                      const lbl = getSubjectLabelI18n(subj, lang, getSubjectDisplayName(subj, db));
+                      return {
+                        value: subj,
+                        label: isSi ? `${lbl} (ඒකක ${count})` : `${lbl} (${count} units)`,
+                      };
+                    }),
                   ...nonNieSubjects.map((subj) => ({
                     value: subj,
                     label: getSubjectLabelI18n(subj, lang, getSubjectDisplayName(subj, db)),

@@ -22,6 +22,7 @@ import {
   getTrainingShortLabel,
   getWakeMinForTrack,
   isTrainingEnabled,
+  normalizeSubjectId,
 } from '../lib/studyEngine.ts';
 import {
   getDayCapacityInfo,
@@ -183,18 +184,23 @@ export const GuidedTaskWizard: React.FC<GuidedTaskWizardProps> = ({
 
   const isAlLevel =
     !db.academicProfile?.educationLevel || db.academicProfile.educationLevel === 'al';
-  const activeSubjects = useMemo(() => getAllActiveSubjects(db), [db]);
-  const activeExamSubjects = useMemo(() => getActiveExamSubjects(db), [db]);
-  const hasMaths = isAlLevel && activeExamSubjects.includes('maths');
-  const hasPhysics = isAlLevel && activeExamSubjects.includes('physics');
-  const hasChemistry = isAlLevel && activeExamSubjects.includes('chemistry');
+  const activeSubjects = useMemo(() => getAllActiveSubjects(db, plan), [db, plan]);
+  const activeExamSubjects = useMemo(() => getActiveExamSubjects(db, plan), [db, plan]);
+  const unitBackedSubjects = useMemo(
+    () =>
+      activeExamSubjects.filter((s) =>
+        plan.units.some((u) => normalizeSubjectId(u.subject) === s)
+      ),
+    [activeExamSubjects, plan.units]
+  );
+  const unitBackedSet = useMemo(() => new Set(unitBackedSubjects), [unitBackedSubjects]);
+  const hasMaths = unitBackedSet.has('maths');
+  const hasPhysics = unitBackedSet.has('physics');
+  const hasChemistry = unitBackedSet.has('chemistry');
   const hasIct = activeSubjects.includes('ict');
   const nonNieSubjects = useMemo(
-    () =>
-      activeSubjects.filter(
-        (s) => !isAlLevel || (s !== 'maths' && s !== 'physics' && s !== 'chemistry')
-      ),
-    [activeSubjects, isAlLevel]
+    () => activeSubjects.filter((s) => !unitBackedSet.has(normalizeSubjectId(s))),
+    [activeSubjects, unitBackedSet]
   );
   const activeMathsPart = db.academicProfile?.mathsPart || 'all';
   const trainingEnabled = isTrainingEnabled(db);
@@ -207,11 +213,7 @@ export const GuidedTaskWizard: React.FC<GuidedTaskWizardProps> = ({
       : activeMathsPart === 'applied'
         ? 'applied_maths'
         : 'maths'
-    : hasPhysics
-      ? 'physics'
-      : hasChemistry
-        ? 'chemistry'
-        : activeSubjects[0] || 'all';
+    : unitBackedSubjects[0] || activeSubjects[0] || 'all';
 
   const defaultAddCat: CategoryId = hasMaths
     ? 'maths_theory'
@@ -233,21 +235,16 @@ export const GuidedTaskWizard: React.FC<GuidedTaskWizardProps> = ({
   const [examDepth, setExamDepth] = useState<number>(isAlLevel ? 35 : 45);
   const [examIncludeTheory, setExamIncludeTheory] = useState<boolean>(true);
   const [examSelectedUnitIds, setExamSelectedUnitIds] = useState<string[]>(() =>
-    isAlLevel
-      ? getUnitsForExamSubject(plan.units, defaultExamSubject, undefined, activeExamSubjects).map(
-          (u) => u.id
-        )
-      : []
+    getUnitsForExamSubject(plan.units, defaultExamSubject, undefined, activeExamSubjects).map(
+      (u) => u.id
+    )
   );
   const [examUnitFilter, setExamUnitFilter] = useState<string>('');
   const [examPapers, setExamPapers] = useState<number>(5);
 
   const examSubjectUnits = useMemo(
-    () =>
-      isAlLevel
-        ? getUnitsForExamSubject(plan.units, examSubject, undefined, activeExamSubjects)
-        : [],
-    [plan.units, examSubject, activeExamSubjects, isAlLevel]
+    () => getUnitsForExamSubject(plan.units, examSubject, undefined, activeExamSubjects),
+    [plan.units, examSubject, activeExamSubjects]
   );
 
   useEffect(() => {
@@ -936,19 +933,21 @@ export const GuidedTaskWizard: React.FC<GuidedTaskWizardProps> = ({
                       isSi ? 'ශුද්ධ + ව්‍යවහාරික සම්පූර්ණ (ඒකක 44)' : 'Full Pure + Applied (44 units)',
                     ]);
                   }
-                  if (hasPhysics) {
-                    items.push([
-                      'physics',
-                      getSubjectLabelI18n('physics', lang),
-                      isSi ? 'ඒකක 01–11 + පසුගිය ප්‍රශ්න පත්‍ර' : 'Units ph01–ph11 + past papers',
-                    ]);
-                  }
-                  if (hasChemistry) {
-                    items.push([
-                      'chemistry',
-                      getSubjectLabelI18n('chemistry', lang),
-                      isSi ? 'ඒකක 01–14 + පසුගිය ප්‍රශ්න පත්‍ර' : 'Units ch01–ch14 + past papers',
-                    ]);
+                  {
+                    unitBackedSubjects
+                      .filter((subj) => subj !== 'maths')
+                      .forEach((subj) => {
+                        const subjUnits = plan.units.filter(
+                          (u) => normalizeSubjectId(u.subject) === subj
+                        );
+                        items.push([
+                          subj,
+                          getSubjectLabelI18n(subj, lang, getSubjectDisplayName(subj, db)),
+                          isSi
+                            ? `ඒකක ${subjUnits.length} + පසුගිය ප්‍රශ්න පත්‍ර`
+                            : `${subjUnits.length} NIE units + past papers`,
+                        ]);
+                      });
                   }
                   nonNieSubjects.forEach((subj) => {
                     items.push([

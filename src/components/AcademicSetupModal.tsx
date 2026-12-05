@@ -12,8 +12,10 @@ import type {
 } from '../types.ts';
 import { getSyllabusEditionInfo } from '../lib/builtinSyllabus.ts';
 import {
+  BUILTIN_AL_SUBJECT_IDS,
   SUBJECT_PRESETS_BY_TRACK,
   createDefaultBlueprint,
+  normalizeSubjectId,
 } from '../lib/studyEngine.ts';
 import type { SetupImportBundle } from '../lib/storageApi.ts';
 import { clamp } from '../lib/math.ts';
@@ -72,7 +74,7 @@ export const AcademicSetupModal: React.FC<AcademicSetupModalProps> = ({
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>(() => {
     const raw = initialProfile?.subjects;
     if (Array.isArray(raw) && raw.length > 0) {
-      const normalized = raw.map((s) => (s === 'combined_maths' ? 'maths' : s));
+      const normalized = Array.from(new Set(raw.map((s) => normalizeSubjectId(s)).filter(Boolean)));
       return normalized.length === 1 && normalized[0] === 'maths' && !initialProfile?.streamId
         ? ['maths', 'physics', 'chemistry']
         : normalized;
@@ -124,23 +126,25 @@ export const AcademicSetupModal: React.FC<AcademicSetupModalProps> = ({
 
   const allSubjectChoices = useMemo(() => {
     const seen = new Set<string>();
-    const list: Array<{ id: string; name: string; isCustom: boolean }> = [];
+    const list: Array<{ id: string; name: string; isCustom: boolean; optional?: boolean }> = [];
     for (const p of trackPresets) {
       if (!seen.has(p.id)) {
         seen.add(p.id);
-        list.push({ id: p.id, name: p.name, isCustom: false });
+        list.push({ id: p.id, name: p.name, isCustom: false, optional: p.optional });
       }
     }
     for (const c of customSubjects) {
-      if (!seen.has(c.id)) {
-        seen.add(c.id);
-        list.push({ id: c.id, name: c.name, isCustom: true });
+      const normId = normalizeSubjectId(c.id);
+      if (!seen.has(normId)) {
+        seen.add(normId);
+        list.push({ id: normId, name: c.name, isCustom: !BUILTIN_AL_SUBJECT_IDS.has(normId) });
       }
     }
     for (const s of selectedSubjects) {
-      if (!seen.has(s)) {
-        seen.add(s);
-        list.push({ id: s, name: s, isCustom: true });
+      const normId = normalizeSubjectId(s);
+      if (!seen.has(normId)) {
+        seen.add(normId);
+        list.push({ id: normId, name: s, isCustom: !BUILTIN_AL_SUBJECT_IDS.has(normId) });
       }
     }
     return list;
@@ -151,7 +155,8 @@ export const AcademicSetupModal: React.FC<AcademicSetupModalProps> = ({
     setLevel(nextLevel);
     const nextStream: AlStreamId = nextLevel === 'al' ? streamId : 'custom';
     const nextPresets = SUBJECT_PRESETS_BY_TRACK[getPresetsKey(nextLevel, nextStream)] || SUBJECT_PRESETS_BY_TRACK.custom;
-    setSelectedSubjects(nextPresets.slice(0, 3).map((x) => x.id));
+    const corePresets = nextPresets.filter((x) => !x.optional);
+    setSelectedSubjects((corePresets.length > 0 ? corePresets : nextPresets.slice(0, 3)).map((x) => x.id));
     setStreamOrProgram(defaultStreamLabel(nextLevel, nextStream));
     const defaults = createDefaultBlueprint({ level: nextLevel, streamId: nextStream });
     setBlueprint((prev) => ({
@@ -170,7 +175,8 @@ export const AcademicSetupModal: React.FC<AcademicSetupModalProps> = ({
     const nextPresets =
       SUBJECT_PRESETS_BY_TRACK[getPresetsKey('al', nextStream)] ||
       SUBJECT_PRESETS_BY_TRACK.al_physical_science;
-    setSelectedSubjects(nextPresets.slice(0, 3).map((x) => x.id));
+    const corePresets = nextPresets.filter((x) => !x.optional);
+    setSelectedSubjects((corePresets.length > 0 ? corePresets : nextPresets.slice(0, 3)).map((x) => x.id));
     setStreamOrProgram(defaultStreamLabel('al', nextStream));
   };
 
@@ -212,14 +218,12 @@ export const AcademicSetupModal: React.FC<AcademicSetupModalProps> = ({
     const finalSubjects = selectedSubjects.length > 0 ? selectedSubjects : ['Deep Work'];
     const mergedCustom = [...customSubjects];
     for (const s of finalSubjects) {
+      const norm = normalizeSubjectId(s);
       if (
-        s !== 'maths' &&
-        s !== 'physics' &&
-        s !== 'chemistry' &&
-        s !== 'ict' &&
-        !mergedCustom.some((c) => c.id === s)
+        !BUILTIN_AL_SUBJECT_IDS.has(norm) &&
+        !mergedCustom.some((c) => normalizeSubjectId(c.id) === norm)
       ) {
-        mergedCustom.push({ id: s, name: s });
+        mergedCustom.push({ id: norm, name: s });
       }
     }
 
@@ -371,7 +375,11 @@ export const AcademicSetupModal: React.FC<AcademicSetupModalProps> = ({
                           setStreamOrProgram(imported.profile.streamOrProgram);
                         }
                         if (Array.isArray(imported.profile.subjects) && imported.profile.subjects.length > 0) {
-                          setSelectedSubjects(imported.profile.subjects);
+                          setSelectedSubjects(
+                            Array.from(
+                              new Set(imported.profile.subjects.map((s) => normalizeSubjectId(s)).filter(Boolean))
+                            )
+                          );
                         }
                         if (Array.isArray(imported.profile.customSubjects)) {
                           setCustomSubjects(imported.profile.customSubjects);

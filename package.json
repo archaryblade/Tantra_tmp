@@ -23,7 +23,6 @@
     "dev": "tsx server.ts",
     "start": "node server.ts",
     "build": "vite build",
-    "build:gh-pages": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist dist-electron release server.js *.bundle.cjs *.jsc dist-electron/*.jsc dist-electron/**/*.jsc dist-electron/**/*.bundle.cjs",
     "lint": "tsc --noEmit && node scripts/check-boundaries.mjs",
@@ -122,7 +121,7 @@
     }
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=24.0.0"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3",
@@ -138,7 +137,6 @@
     "katex": "^0.19.1",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
-    "parakeet.js": "^1.4.4",
     "qrcode": "^1.5.4",
     "radix-ui": "^1.8.1",
     "rbush": "^4.0.1",

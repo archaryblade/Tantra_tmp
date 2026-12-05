@@ -73,8 +73,8 @@ export const AL_STREAMS: Array<{
     id: 'physical_science',
     title: 'Physical Science (Maths)',
     titleSi: 'භෞතික විද්‍යා (ගණිත) ධාරාව',
-    subtitle: 'Combined Maths, Physics, Chemistry or ICT',
-    subtitleSi: 'සංයුක්ත ගණිතය, භෞතික විද්‍යාව, රසායන විද්‍යාව හෝ තොරතුරු තාක්ෂණය',
+    subtitle: 'Combined Maths, Physics & Chemistry (ICT elective)',
+    subtitleSi: 'සංයුක්ත ගණිතය, භෞතික විද්‍යාව හා රසායන විද්‍යාව (තොරතුරු තාක්ෂණ විකල්ප)',
   },
   {
     id: 'bio_science',

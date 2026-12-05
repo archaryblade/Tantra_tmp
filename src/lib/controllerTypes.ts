@@ -264,6 +264,7 @@ export interface RoomPeerInfo {
   hasAudio: boolean;
   hasVideo: false;
   remoteStream: MediaStream | null;
+  signingPubKey?: string;
   auditVerification: PeerAuditVerification;
 }
 
@@ -391,6 +392,7 @@ export interface LeaderboardPeerEntry {
 export interface PeerLeaderboardController {
   entries: LeaderboardPeerEntry[];
   selfPubKey: string | null;
+  activeGroupRoomId: string | null;
   connectedPeerCount: number;
   relayStatuses: RelaySocketStatus[];
   syncing: boolean;

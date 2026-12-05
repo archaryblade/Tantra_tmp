@@ -1,32 +1,13 @@
 const DOOM_IDB_NAME = 'tantra-doom-cache';
-const DOOM_SEEN_LS_KEY = 'tantra_easter_egg_seen_v1';
 
 let clientLoaderPermanentlyDisabled = false;
 
 export function isDoomEasterEggDisabledClient(): boolean {
-  if (clientLoaderPermanentlyDisabled) return true;
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      if (window.localStorage.getItem(DOOM_SEEN_LS_KEY) === '1') {
-        clientLoaderPermanentlyDisabled = true;
-        return true;
-      }
-    }
-  } catch {
-    // Ignore storage access restrictions
-  }
-  return false;
+  return clientLoaderPermanentlyDisabled;
 }
 
 export function markDoomEasterEggSeenClient(): void {
   clientLoaderPermanentlyDisabled = true;
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(DOOM_SEEN_LS_KEY, '1');
-    }
-  } catch {
-    // Ignore storage access restrictions
-  }
 }
 
 export async function purgeBrowserDoomCache(): Promise<void> {

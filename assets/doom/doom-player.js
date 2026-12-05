@@ -25,6 +25,13 @@
           ? new (Function.prototype.bind.apply(NativeAudioContext, [null].concat(args)))()
           : new NativeAudioContext();
       trackedContexts.push(ctx);
+      if (typeof ctx.resume === 'function') {
+        var origResume = ctx.resume.bind(ctx);
+        ctx.resume = function () {
+          if (muted) return Promise.resolve();
+          return origResume.apply(this, arguments);
+        };
+      }
       if (muted && typeof ctx.suspend === 'function') {
         try {
           ctx.suspend();
@@ -211,11 +218,14 @@
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        try {
-          if (document.pointerLockElement && typeof document.exitPointerLock === 'function') {
-            document.exitPointerLock();
-          }
-        } catch (_) {}
+        if (document.pointerLockElement) {
+          try {
+            if (typeof document.exitPointerLock === 'function') {
+              document.exitPointerLock();
+            }
+          } catch (_) {}
+          return;
+        }
         postParent({ type: 'tantra-doom-escape' });
       }
     },
@@ -235,22 +245,26 @@
 
   window.addEventListener('pagehide', teardown);
 
+  function requestCanvasPointerLock() {
+    if (!canvas) return;
+    canvas.focus();
+    resumeAudio();
+    if (!tornDown && !document.pointerLockElement && typeof canvas.requestPointerLock === 'function') {
+      try {
+        var lockResult = canvas.requestPointerLock();
+        if (lockResult && typeof lockResult.catch === 'function') {
+          lockResult.catch(function () {});
+        }
+      } catch (_) {}
+    }
+  }
+
   if (canvas) {
     canvas.addEventListener('contextmenu', function (e) {
       e.preventDefault();
     });
-    canvas.addEventListener('mousedown', function () {
-      canvas.focus();
-      resumeAudio();
-      if (!tornDown && !document.pointerLockElement && typeof canvas.requestPointerLock === 'function') {
-        try {
-          var lockResult = canvas.requestPointerLock();
-          if (lockResult && typeof lockResult.catch === 'function') {
-            lockResult.catch(function () {});
-          }
-        } catch (_) {}
-      }
-    });
+    canvas.addEventListener('mousedown', requestCanvasPointerLock);
+    canvas.addEventListener('click', requestCanvasPointerLock);
   }
 
   Promise.all([

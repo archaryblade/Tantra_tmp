@@ -182,6 +182,30 @@ function cloneDb(db: WorklogDB): WorklogDB {
   return structuredClone(db);
 }
 
+function StudyRoomRemotePeerAudio({
+  stream,
+  muted,
+}: {
+  stream: MediaStream | null;
+  muted: boolean;
+}) {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el) return;
+    if (el.srcObject !== stream) {
+      el.srcObject = stream;
+    }
+    el.muted = muted;
+    if (stream) {
+      void el.play().catch(() => {});
+    }
+  }, [stream, muted]);
+
+  return <audio ref={audioRef} muted={muted} autoPlay playsInline className="hidden" aria-hidden="true" />;
+}
+
 export default function App() {
   const initialRoute = useMemo(() => parseRouteFromHash(), []);
   const [db, setDb] = useState<WorklogDB | null>(null);
@@ -872,14 +896,12 @@ export default function App() {
         layers: { ...audioTools.layers },
         binauralPreset: audioTools.binauralPreset,
       };
-      audioTools.setAllLayers({ rain: 35, cafe: 0, fan: 15, fireplace: 0 });
-      audioTools.setBinauralPreset('deep_work');
-      const dipDecision = { ts: now, actionTitle: 'Enabled Rain + 40Hz Deep Work', reason: `Alertness/Focus dipping (${cognitiveState.confidenceReason})`, prevSnapshot };
+      const dipDecision = { ts: now, actionTitle: 'Focus Dip Prompt', reason: `Alertness/Focus dipping (${cognitiveState.confidenceReason})`, prevSnapshot };
       mutateDb((draft) => focus.logAutoPilotDecision(draft, dipDecision));
       showToast(
         lang === 'si'
-          ? 'ස්වයං-පාලකය: අවධානය අඩු වෙමින් පවතී — වැසි හඬ + ගැඹුරු අවධාන තරංග සක්‍රීය කළා.'
-          : 'Auto-Pilot: Focus dipping — enabled Rain + 40Hz Deep Work.'
+          ? 'ස්වයං-පාලකය: අවධානය අඩු වෙමින් පවතී — කෙටි විවේකයක් හෝ අවධාන ශබ්දයක් සලකා බලන්න.'
+          : 'Auto-Pilot: Focus dipping — consider taking a short break or starting focus audio.'
       );
     } else if (cognitiveState.verdict === 'Overloaded') {
       lastAutoPilotAtRef.current = now;
@@ -1882,11 +1904,7 @@ export default function App() {
   const pausedBlock =
     !runningBlock
       ? (() => {
-          const orderedDays = [
-            selectedDate,
-            todayKeyNow,
-            ...Object.keys(db.days).filter((k) => k !== selectedDate && k !== todayKeyNow),
-          ];
+          const orderedDays = Array.from(new Set([selectedDate, todayKeyNow]));
           let firstPausedAny: (typeof todayBlocksAll)[number] | null = null;
           for (const dk of orderedDays) {
             const d = db.days[dk];
@@ -1957,6 +1975,7 @@ export default function App() {
     activePaperBlock?.status === 'running';
   const showFloatingDock =
     dockCfg.enabled !== false &&
+    !isBentoTelemetry &&
     !showFocusOverlay &&
     !showSettings &&
     !showCommandPalette &&
@@ -3390,6 +3409,18 @@ export default function App() {
         className="pointer-events-none fixed h-px w-px opacity-0"
         aria-hidden="true"
       />
+
+      {/* Persistent hidden audio elements so Study Room peer audio survives tab & tool switches */}
+      {bodyDoubling.inRoom &&
+        bodyDoubling.peers.map((peer) =>
+          peer.remoteStream ? (
+            <StudyRoomRemotePeerAudio
+              key={peer.peerId}
+              stream={peer.remoteStream}
+              muted={Boolean(db.soundMuted || bodyDoubling.remoteMuted)}
+            />
+          ) : null
+        )}
 
       {/* Global Wakeful Sleep Alert Banner */}
       {wakeful.alerting && (

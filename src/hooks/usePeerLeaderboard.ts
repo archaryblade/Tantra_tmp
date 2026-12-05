@@ -8,14 +8,17 @@ import type {
 } from '../lib/controllerTypes.ts';
 import {
   LEADERBOARD_APP_ID,
-  LEADERBOARD_ROOM_ID,
   type LocalStudyRoomDailyStats,
   type SignedLeaderboardPacket,
   buildSignedLeaderboardPacket,
   computeLocalLeaderboardBuckets,
+  deriveLeaderboardRoomId,
   hasAnyLeaderboardSharing,
+  isLeaderboardPeerAuthorized,
+  isLeaderboardTrustedOnly,
   isNewerLeaderboardPacket,
   mergeLeaderboardPeers,
+  normalizeLeaderboardGroupCode,
   sanitizeLeaderboardPrivacy,
   verifyLeaderboardPacket,
 } from '../lib/leaderboard.ts';
@@ -30,6 +33,11 @@ const LB_IDB_STORE = 'cache';
 const LB_IDB_KEY = 'verified_peers_v1';
 const LB_SEQ_KEY = 'learnos_lb_seq_v1';
 const LB_ROOM_STATS_KEY = 'learnos_lb_room_stats_v1';
+
+interface StoredPeerCacheEntry {
+  packet: SignedLeaderboardPacket;
+  roomIds?: string[];
+}
 
 async function openLeaderboardIdb(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === 'undefined') return null;
@@ -50,7 +58,7 @@ async function openLeaderboardIdb(): Promise<IDBDatabase | null> {
   });
 }
 
-async function readPeersFromIdb(): Promise<SignedLeaderboardPacket[]> {
+async function readPeersFromIdb(): Promise<StoredPeerCacheEntry[]> {
   const idb = await openLeaderboardIdb();
   if (!idb) return [];
   return await new Promise((resolve) => {
@@ -59,7 +67,26 @@ async function readPeersFromIdb(): Promise<SignedLeaderboardPacket[]> {
       const req = tx.objectStore(LB_IDB_STORE).get(LB_IDB_KEY);
       req.onsuccess = () => {
         idb.close();
-        resolve(Array.isArray(req.result) ? (req.result as SignedLeaderboardPacket[]) : []);
+        const raw = req.result;
+        if (!Array.isArray(raw)) {
+          resolve([]);
+          return;
+        }
+        const entries: StoredPeerCacheEntry[] = [];
+        for (const item of raw) {
+          if (item && typeof item === 'object' && 'packet' in item && item.packet) {
+            entries.push({
+              packet: item.packet as SignedLeaderboardPacket,
+              roomIds: Array.isArray(item.roomIds)
+                ? item.roomIds.filter((r: unknown): r is string => typeof r === 'string')
+                : undefined,
+            });
+          } else if (item && typeof item === 'object' && 'pubKey' in item) {
+            // Legacy IDB packet without roomIds metadata (never auto-trusted unless in trustedPeerKeys)
+            entries.push({ packet: item as SignedLeaderboardPacket });
+          }
+        }
+        resolve(entries);
       };
       req.onerror = () => {
         idb.close();
@@ -72,13 +99,20 @@ async function readPeersFromIdb(): Promise<SignedLeaderboardPacket[]> {
   });
 }
 
-async function writePeersToIdb(peers: SignedLeaderboardPacket[]): Promise<void> {
+async function writePeersToIdb(
+  peers: SignedLeaderboardPacket[],
+  roomTagsByPubKey: Record<string, string[]>
+): Promise<void> {
   const idb = await openLeaderboardIdb();
   if (!idb) return;
+  const payload: StoredPeerCacheEntry[] = peers.slice(0, 200).map((packet) => {
+    const roomIds = roomTagsByPubKey[packet.pubKey];
+    return roomIds && roomIds.length > 0 ? { packet, roomIds } : { packet };
+  });
   await new Promise<void>((resolve) => {
     try {
       const tx = idb.transaction(LB_IDB_STORE, 'readwrite');
-      tx.objectStore(LB_IDB_STORE).put(peers.slice(0, 200), LB_IDB_KEY);
+      tx.objectStore(LB_IDB_STORE).put(payload, LB_IDB_KEY);
       tx.oncomplete = () => {
         idb.close();
         resolve();
@@ -135,6 +169,7 @@ export function usePeerLeaderboard(
   const [cachedPeers, setCachedPeers] = useState<SignedLeaderboardPacket[]>([]);
   const [selfPubKey, setSelfPubKey] = useState<string | null>(null);
   const [selfAlg, setSelfAlg] = useState<'Ed25519' | 'ECDSA-P256'>('Ed25519');
+  const [activeGroupRoomId, setActiveGroupRoomId] = useState<string | null>(null);
   const [connectedPeerCount, setConnectedPeerCount] = useState(0);
   const [relayStatuses, setRelayStatuses] = useState<RelaySocketStatus[]>([]);
   const [syncing, setSyncing] = useState(false);
@@ -148,6 +183,11 @@ export function usePeerLeaderboard(
   const requestSyncRef = useRef<((data: { ts: number }, targetPeerId?: string) => void) | null>(null);
   const cachedPeersRef = useRef<SignedLeaderboardPacket[]>([]);
   cachedPeersRef.current = cachedPeers;
+  const peerRoomTagsRef = useRef<Record<string, string[]>>({});
+  const selfPubKeyRef = useRef<string | null>(null);
+  selfPubKeyRef.current = selfPubKey;
+  const activeGroupRoomIdRef = useRef<string | null>(null);
+  activeGroupRoomIdRef.current = activeGroupRoomId;
 
   const dbRef = useRef(db);
   dbRef.current = db;
@@ -158,6 +198,14 @@ export function usePeerLeaderboard(
   const roomStatsRef = useRef(roomStats);
   roomStatsRef.current = roomStats;
   const prevChatCountRef = useRef(studyRoomChatCount);
+
+  const normalizedRoomCode = normalizeLeaderboardGroupCode(db.leaderboardRoomCode);
+  const trustedPeerKeys = useMemo(
+    () => (Array.isArray(db.trustedPeerKeys) ? db.trustedPeerKeys : []),
+    [db.trustedPeerKeys]
+  );
+  const trustedKeysSig = JSON.stringify(trustedPeerKeys);
+  const trustedOnly = isLeaderboardTrustedOnly(db);
 
   // Resolve cryptographic identity public key on mount
   useEffect(() => {
@@ -171,6 +219,21 @@ export function usePeerLeaderboard(
       active = false;
     };
   }, []);
+
+  // Derive SHA-256 private room ID from leaderboardRoomCode (never auto-join any public global room)
+  useEffect(() => {
+    let cancelled = false;
+    if (!normalizedRoomCode) {
+      setActiveGroupRoomId(null);
+      return;
+    }
+    void deriveLeaderboardRoomId(normalizedRoomCode).then((derived) => {
+      if (!cancelled) setActiveGroupRoomId(derived);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [normalizedRoomCode]);
 
   // Passively accumulate local Study Room time & chat message count (never uploaded unless opt-in toggled on)
   useEffect(() => {
@@ -213,18 +276,52 @@ export function usePeerLeaderboard(
     }
   }, [studyRoomInRoom, studyRoomChatCount]);
 
-  // Initial offline cache load (IndexedDB + SQLite server endpoint if available)
+  // Load authorized offline cache (IndexedDB + SQLite server endpoint if available)
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const idbPeers = await readPeersFromIdb();
+      const curDb = dbRef.current;
+      const curTrustedKeys = Array.isArray(curDb.trustedPeerKeys) ? curDb.trustedPeerKeys : [];
+      const curTrustedOnly = isLeaderboardTrustedOnly(curDb);
+      const curRoomId = activeGroupRoomIdRef.current;
+
+      const idbEntries = await readPeersFromIdb();
       const verifiedIdb: SignedLeaderboardPacket[] = [];
-      for (const cand of idbPeers) {
-        const check = await verifyLeaderboardPacket(cand);
-        if (check.valid && check.packet) verifiedIdb.push(check.packet);
+      for (const entry of idbEntries) {
+        const check = await verifyLeaderboardPacket(entry.packet);
+        if (!check.valid || !check.packet) continue;
+        if (entry.roomIds && entry.roomIds.length > 0) {
+          peerRoomTagsRef.current[check.packet.pubKey] = Array.from(
+            new Set([...(peerRoomTagsRef.current[check.packet.pubKey] || []), ...entry.roomIds])
+          ).slice(-12);
+        }
+        const authorized = isLeaderboardPeerAuthorized({
+          pubKey: check.packet.pubKey,
+          selfPubKey: selfPubKeyRef.current,
+          trustedPeerKeys: curTrustedKeys,
+          leaderboardTrustedOnly: curTrustedOnly,
+          activeRoomId: curRoomId,
+          packetRoomIds: peerRoomTagsRef.current[check.packet.pubKey],
+        });
+        if (authorized) {
+          verifiedIdb.push(check.packet);
+        }
       }
-      if (!cancelled && verifiedIdb.length > 0) {
-        setCachedPeers((prev) => mergeLeaderboardPeers(prev, verifiedIdb));
+
+      if (!cancelled) {
+        setCachedPeers((prev) => {
+          const filteredPrev = prev.filter((p) =>
+            isLeaderboardPeerAuthorized({
+              pubKey: p.pubKey,
+              selfPubKey: selfPubKeyRef.current,
+              trustedPeerKeys: curTrustedKeys,
+              leaderboardTrustedOnly: curTrustedOnly,
+              activeRoomId: curRoomId,
+              packetRoomIds: peerRoomTagsRef.current[p.pubKey],
+            })
+          );
+          return mergeLeaderboardPeers(filteredPrev, verifiedIdb);
+        });
       }
 
       if (storageMode === 'server') {
@@ -235,43 +332,92 @@ export function usePeerLeaderboard(
             const verifiedSrv: SignedLeaderboardPacket[] = [];
             for (const cand of payload.peers || []) {
               const check = await verifyLeaderboardPacket(cand);
-              if (check.valid && check.packet) verifiedSrv.push(check.packet);
+              if (!check.valid || !check.packet) continue;
+              const authorized = isLeaderboardPeerAuthorized({
+                pubKey: check.packet.pubKey,
+                selfPubKey: selfPubKeyRef.current,
+                trustedPeerKeys: curTrustedKeys,
+                leaderboardTrustedOnly: curTrustedOnly,
+                activeRoomId: curRoomId,
+                packetRoomIds: peerRoomTagsRef.current[check.packet.pubKey],
+              });
+              if (authorized) {
+                verifiedSrv.push(check.packet);
+              }
             }
             if (!cancelled && verifiedSrv.length > 0) {
               setCachedPeers((prev) => {
                 const merged = mergeLeaderboardPeers(prev, verifiedSrv);
-                void writePeersToIdb(merged);
+                void writePeersToIdb(merged, peerRoomTagsRef.current);
                 return merged;
               });
             }
           }
         } catch {
-          // Offline mode is expected to stay functional via IndexedDB
+          // Offline mode stays functional via IndexedDB
         }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [storageMode]);
+  }, [activeGroupRoomId, storageMode, trustedKeysSig, trustedOnly]);
 
   const acceptIncomingPacket = useCallback(
-    async (raw: unknown): Promise<{ ok: boolean; error?: string }> => {
+    async (
+      raw: unknown,
+      acceptOpts?: { fromPrivateRoomId?: string | null }
+    ): Promise<{ ok: boolean; error?: string }> => {
       const check = await verifyLeaderboardPacket(raw);
       if (!check.valid || !check.packet) {
         setRejectedCount((c) => c + 1);
         return { ok: false, error: check.reason || 'Invalid signature or metrics.' };
       }
       const pkt = check.packet;
+
+      const curDb = dbRef.current;
+      const curTrustedKeys = Array.isArray(curDb.trustedPeerKeys) ? curDb.trustedPeerKeys : [];
+      const curTrustedOnly = isLeaderboardTrustedOnly(curDb);
+      const curActiveRoomId = activeGroupRoomIdRef.current;
+      const fromActivePrivateRoom = Boolean(
+        acceptOpts?.fromPrivateRoomId &&
+          curActiveRoomId &&
+          acceptOpts.fromPrivateRoomId === curActiveRoomId
+      );
+
+      const authorized = isLeaderboardPeerAuthorized({
+        pubKey: pkt.pubKey,
+        selfPubKey: selfPubKeyRef.current,
+        trustedPeerKeys: curTrustedKeys,
+        leaderboardTrustedOnly: curTrustedOnly,
+        activeRoomId: curActiveRoomId,
+        packetRoomIds: peerRoomTagsRef.current[pkt.pubKey],
+        fromActivePrivateRoom,
+      });
+
+      if (!authorized) {
+        setRejectedCount((c) => c + 1);
+        return {
+          ok: false,
+          error: 'Peer is not in your trusted allowlist or active private group.',
+        };
+      }
+
       const existing = cachedPeersRef.current.find((p) => p.pubKey === pkt.pubKey);
       if (!isNewerLeaderboardPacket(pkt, existing)) {
         return { ok: false, error: 'Packet sequence is older than cached peer state.' };
       }
 
+      if (fromActivePrivateRoom && curActiveRoomId) {
+        peerRoomTagsRef.current[pkt.pubKey] = Array.from(
+          new Set([...(peerRoomTagsRef.current[pkt.pubKey] || []), curActiveRoomId])
+        ).slice(-12);
+      }
+
       const nextList = mergeLeaderboardPeers(cachedPeersRef.current, [pkt]);
       setCachedPeers(nextList);
       setLastSyncedAt(nowMs());
-      void writePeersToIdb(nextList);
+      void writePeersToIdb(nextList, peerRoomTagsRef.current);
 
       if (storageModeRef.current === 'server') {
         try {
@@ -291,6 +437,11 @@ export function usePeerLeaderboard(
 
   const signAndPublishIfOptedIn = useCallback(
     async (targetPeerId?: string) => {
+      const curActiveRoomId = activeGroupRoomIdRef.current;
+      const curRoomCode = normalizeLeaderboardGroupCode(dbRef.current.leaderboardRoomCode);
+      // Never broadcast lbPkt unless user has joined a private Group Code room
+      if (!curActiveRoomId || !curRoomCode || !sendPacketRef.current) return;
+
       const privacy = sanitizeLeaderboardPrivacy(dbRef.current.leaderboardPrivacy);
       if (!hasAnyLeaderboardSharing(privacy)) return;
 
@@ -303,9 +454,13 @@ export function usePeerLeaderboard(
       });
       if (!pkt) return;
 
+      peerRoomTagsRef.current[pkt.pubKey] = Array.from(
+        new Set([...(peerRoomTagsRef.current[pkt.pubKey] || []), curActiveRoomId])
+      ).slice(-12);
+
       const merged = mergeLeaderboardPeers(cachedPeersRef.current, [pkt]);
       setCachedPeers(merged);
-      void writePeersToIdb(merged);
+      void writePeersToIdb(merged, peerRoomTagsRef.current);
 
       if (storageModeRef.current === 'server') {
         try {
@@ -330,8 +485,13 @@ export function usePeerLeaderboard(
     [displayNameFallback]
   );
 
-  // Join Trystero WebRTC leaderboard mesh passively
+  // Join Trystero WebRTC mesh ONLY when a private Group Code SHA-256 room ID is configured
   useEffect(() => {
+    if (!activeGroupRoomId) {
+      setConnectedPeerCount(0);
+      setRelayStatuses([]);
+      return;
+    }
     if (typeof window === 'undefined' || typeof RTCPeerConnection === 'undefined') return;
     let disposed = false;
     let room: Room | null = null;
@@ -345,7 +505,7 @@ export function usePeerLeaderboard(
             warnOnRelayFailure: false,
           },
         },
-        LEADERBOARD_ROOM_ID
+        activeGroupRoomId
       );
     } catch {
       return;
@@ -364,14 +524,26 @@ export function usePeerLeaderboard(
 
     const unsubPacket = packetAction.onMessage((data) => {
       if (disposed) return;
-      void acceptIncomingPacket(data);
+      void acceptIncomingPacket(data, { fromPrivateRoomId: activeGroupRoomId });
     });
 
     const unsubSyncReq = syncReqAction.onMessage((_data, ctx) => {
       if (disposed) return;
       const peerId = ctx.peerId;
-      // Share latest signed cached packets from our local store + our own if opted-in
+      const curDb = dbRef.current;
+      const curTrustedKeys = Array.isArray(curDb.trustedPeerKeys) ? curDb.trustedPeerKeys : [];
+      const curTrustedOnly = isLeaderboardTrustedOnly(curDb);
+      // Share only packets authorized for this private group + self if opted-in
       for (const pkt of cachedPeersRef.current.slice(0, 40)) {
+        const okToRelay = isLeaderboardPeerAuthorized({
+          pubKey: pkt.pubKey,
+          selfPubKey: selfPubKeyRef.current,
+          trustedPeerKeys: curTrustedKeys,
+          leaderboardTrustedOnly: curTrustedOnly,
+          activeRoomId: activeGroupRoomId,
+          packetRoomIds: peerRoomTagsRef.current[pkt.pubKey],
+        });
+        if (!okToRelay) continue;
         try {
           void packetAction.send(pkt, { target: peerId }).catch(() => {});
         } catch {
@@ -425,28 +597,31 @@ export function usePeerLeaderboard(
       sendPacketRef.current = null;
       requestSyncRef.current = null;
       roomRef.current = null;
+      setConnectedPeerCount(0);
+      setRelayStatuses([]);
       try {
         void room?.leave();
       } catch {
         // ignore
       }
     };
-  }, [acceptIncomingPacket, signAndPublishIfOptedIn]);
+  }, [acceptIncomingPacket, activeGroupRoomId, signAndPublishIfOptedIn]);
 
-  // Re-publish when opt-in privacy switches change (only sends if at least one switch is on)
+  // Re-publish inside active private room when opt-in privacy switches change
   const privacyKey = JSON.stringify(sanitizeLeaderboardPrivacy(db.leaderboardPrivacy));
   useEffect(() => {
+    if (!activeGroupRoomId) return;
     const privacy = sanitizeLeaderboardPrivacy(dbRef.current.leaderboardPrivacy);
     if (!hasAnyLeaderboardSharing(privacy)) return;
     void signAndPublishIfOptedIn();
-  }, [privacyKey, signAndPublishIfOptedIn]);
+  }, [activeGroupRoomId, privacyKey, signAndPublishIfOptedIn]);
 
   const syncNow = useCallback(async () => {
     setSyncing(true);
     setLastError(null);
     try {
       await signAndPublishIfOptedIn();
-      if (requestSyncRef.current) {
+      if (activeGroupRoomIdRef.current && requestSyncRef.current) {
         try {
           requestSyncRef.current({ ts: nowMs() });
         } catch {
@@ -458,15 +633,30 @@ export function usePeerLeaderboard(
           const res = await fetch('/api/leaderboard/peers', { cache: 'no-store' });
           if (res.ok) {
             const payload = (await res.json()) as { peers?: SignedLeaderboardPacket[] };
+            const curDb = dbRef.current;
+            const curTrustedKeys = Array.isArray(curDb.trustedPeerKeys)
+              ? curDb.trustedPeerKeys
+              : [];
+            const curTrustedOnly = isLeaderboardTrustedOnly(curDb);
+            const curRoomId = activeGroupRoomIdRef.current;
             const valid: SignedLeaderboardPacket[] = [];
             for (const cand of payload.peers || []) {
               const check = await verifyLeaderboardPacket(cand);
-              if (check.valid && check.packet) valid.push(check.packet);
+              if (!check.valid || !check.packet) continue;
+              const authorized = isLeaderboardPeerAuthorized({
+                pubKey: check.packet.pubKey,
+                selfPubKey: selfPubKeyRef.current,
+                trustedPeerKeys: curTrustedKeys,
+                leaderboardTrustedOnly: curTrustedOnly,
+                activeRoomId: curRoomId,
+                packetRoomIds: peerRoomTagsRef.current[check.packet.pubKey],
+              });
+              if (authorized) valid.push(check.packet);
             }
             if (valid.length > 0) {
               setCachedPeers((prev) => {
                 const merged = mergeLeaderboardPeers(prev, valid);
-                void writePeersToIdb(merged);
+                void writePeersToIdb(merged, peerRoomTagsRef.current);
                 return merged;
               });
             }
@@ -493,7 +683,7 @@ export function usePeerLeaderboard(
         }
         return accepted > 0
           ? { ok: true }
-          : { ok: false, error: lastErr || 'No valid signed packets found in JSON array.' };
+          : { ok: false, error: lastErr || 'No valid authorized signed packets found in JSON array.' };
       }
       return await acceptIncomingPacket(raw);
     },
@@ -513,7 +703,8 @@ export function usePeerLeaderboard(
 
   const clearCachedPeers = useCallback(async () => {
     setCachedPeers([]);
-    await writePeersToIdb([]);
+    peerRoomTagsRef.current = {};
+    await writePeersToIdb([], {});
   }, []);
 
   const entries: LeaderboardPeerEntry[] = useMemo(() => {
@@ -537,7 +728,17 @@ export function usePeerLeaderboard(
     };
 
     const peerRows: LeaderboardPeerEntry[] = cachedPeers
-      .filter((p) => !selfPubKey || p.pubKey !== selfPubKey)
+      .filter((p) => {
+        if (selfPubKey && p.pubKey === selfPubKey) return false;
+        return isLeaderboardPeerAuthorized({
+          pubKey: p.pubKey,
+          selfPubKey,
+          trustedPeerKeys,
+          leaderboardTrustedOnly: trustedOnly,
+          activeRoomId: activeGroupRoomId,
+          packetRoomIds: peerRoomTagsRef.current[p.pubKey],
+        });
+      })
       .map((p) => ({
         pubKey: p.pubKey,
         alg: p.alg,
@@ -553,11 +754,23 @@ export function usePeerLeaderboard(
       }));
 
     return [localEntry, ...peerRows];
-  }, [cachedPeers, db, displayNameFallback, plan, roomStats, selfAlg, selfPubKey]);
+  }, [
+    activeGroupRoomId,
+    cachedPeers,
+    db,
+    displayNameFallback,
+    plan,
+    roomStats,
+    selfAlg,
+    selfPubKey,
+    trustedOnly,
+    trustedPeerKeys,
+  ]);
 
   return {
     entries,
     selfPubKey,
+    activeGroupRoomId,
     connectedPeerCount,
     relayStatuses,
     syncing,

@@ -124,11 +124,23 @@ export class SqliteWorkspaceStore {
   }
 
   isEasterEggSeen(): boolean {
-    return this.getMeta('easter_egg_seen') === '1';
+    const row = this.conn
+      .prepare("SELECT value_json FROM workspace_scalars WHERE key = 'easterEggSeen'")
+      .get() as { value_json?: string } | undefined;
+    if (!row || typeof row.value_json !== 'string') return false;
+    try {
+      return Boolean(JSON.parse(row.value_json));
+    } catch {
+      return row.value_json === 'true';
+    }
   }
 
   markEasterEggSeen(): void {
-    this.setMeta('easter_egg_seen', '1');
+    this.conn
+      .prepare(
+        "INSERT INTO workspace_scalars (key, value_json) VALUES ('easterEggSeen', 'true') ON CONFLICT(key) DO UPDATE SET value_json = 'true'"
+      )
+      .run();
   }
 
   hasWorkspaceData(): boolean {
@@ -233,9 +245,6 @@ export class SqliteWorkspaceStore {
       this.setMeta('rev', String(db.rev ?? 1));
       this.setMeta('updated', String(db.updated ?? Date.now()));
       this.setMeta('schemaVersion', String(db.schemaVersion ?? 1));
-      if (seen) {
-        this.setMeta('easter_egg_seen', '1');
-      }
       this.conn.exec('COMMIT');
     } catch (err) {
       try {

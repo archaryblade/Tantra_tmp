@@ -1992,7 +1992,7 @@ function resolveModelWeekSubject(
   plan: PlanConfig
 ): CoreSubjectKey | 'general' {
   const unitSubj = b.unit ? plan.units.find((u) => u.id === b.unit)?.subject : undefined;
-  if (unitSubj) return unitSubj;
+  if (unitSubj === 'maths' || unitSubj === 'physics' || unitSubj === 'chemistry') return unitSubj;
   const catSubj = plan.categories[b.cat]?.subj;
   if (catSubj === 'maths' || catSubj === 'physics' || catSubj === 'chemistry') return catSubj;
   const txt = `${b.customSubject || ''} ${b.title || ''}`.toLowerCase();

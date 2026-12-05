@@ -194,13 +194,36 @@ function stripParentheticalCodeOrSi(s: string): string {
 
 export function translateUnitCode(code: string, lang: Language): string {
   if (lang !== 'si') return code;
-  const m = code.trim().match(/^(maths|physics|chem|chemistry)\s*(\d+)$/i);
+  const m = code.trim().match(/^(maths|physics|chem|chemistry|pure|applied|biology|bio|agri|agriculture|acc|accounting|bs|econ|economics|et|bst|sft|ict|polsci|logic|geog|englit)\s*(\d+)$/i);
   if (!m) return code;
   const subj = m[1].toLowerCase();
   const num = m[2];
-  if (subj === 'maths') return `ගණිතය ${num}`;
-  if (subj === 'physics') return `භෞතික ${num}`;
-  return `රසායන ${num}`;
+  const map: Record<string, string> = {
+    maths: 'ගණිතය',
+    pure: 'ශුද්ධ',
+    applied: 'ව්‍යවහාරික',
+    physics: 'භෞතික',
+    chem: 'රසායන',
+    chemistry: 'රසායන',
+    biology: 'ජීව',
+    bio: 'ජීව',
+    agri: 'කෘෂි',
+    agriculture: 'කෘෂි',
+    acc: 'ගිණුම්',
+    accounting: 'ගිණුම්',
+    bs: 'ව්‍යාපාර',
+    econ: 'ආර්ථික',
+    economics: 'ආර්ථික',
+    et: 'ඉංජි.තාක්',
+    bst: 'ජෛව.තාක්',
+    sft: 'විද්‍යා.තාක්',
+    ict: 'තොරතුරු',
+    polsci: 'දේශපාලන',
+    logic: 'තර්ක',
+    geog: 'භූගෝල',
+    englit: 'සාහිත්‍ය',
+  };
+  return `${map[subj] || subj} ${num}`;
 }
 
 export function translateUnitTitle(

@@ -32,6 +32,7 @@ import {
   getUpcomingDefaultSitting,
   getWakeMinForTrack,
   normalizeRunwayWeights,
+  normalizeSubjectId,
   rankTopicsByMarksPerHour,
 } from './studyEngine.ts';
 import { CURRENT_SCHEMA_VERSION } from './schemaMigrations.ts';
@@ -487,14 +488,17 @@ function buildDayFromBlueprint(
 
     if (pickedUnit && pickedRank) {
       const usePractice = pickedRank.theoryDone || phase === 'practice' || phase === 'simulation';
+      const subjLabel = getSubjectDisplayName(pickedUnit.subject, db);
       if (pickedUnit.subject === 'maths') {
         dfCat = usePractice ? 'maths_practice' : 'maths_theory';
       } else if (pickedUnit.subject === 'physics') {
         dfCat = usePractice ? 'physics_practice' : 'physics_theory';
-      } else {
+      } else if (pickedUnit.subject === 'chemistry') {
         dfCat = usePractice ? 'chem_practice' : 'chem_theory';
+      } else {
+        dfCat = 'special_study';
+        dfCustomSubject = subjLabel;
       }
-      const subjLabel = getSubjectDisplayName(pickedUnit.subject, db);
       dfTitle = usePractice
         ? `Deep Focus Mastery: ${pickedUnit.title} (${subjLabel} Drill)`
         : `Deep Focus Mastery: ${pickedUnit.title}`;
@@ -1311,7 +1315,7 @@ export function sanitizeWorklogDB(
               : 'al';
           const normalizedSubjects = Array.isArray(ap.subjects)
             ? ap.subjects
-                .map((s) => (s === 'combined_maths' ? 'maths' : String(s).trim()))
+                .map((s) => normalizeSubjectId(String(s).trim()))
                 .filter((s, i, arr) => Boolean(s) && arr.indexOf(s) === i)
             : [];
           const isLegacySingleMaths =
@@ -1735,6 +1739,24 @@ export function sanitizeWorklogDB(
             shareStudyRoom: Boolean(raw.leaderboardPrivacy.shareStudyRoom),
           },
         }
+      : {}),
+    ...(typeof raw.leaderboardRoomCode === 'string' && raw.leaderboardRoomCode.trim()
+      ? { leaderboardRoomCode: raw.leaderboardRoomCode.trim().slice(0, 64) }
+      : {}),
+    ...(Array.isArray(raw.trustedPeerKeys)
+      ? {
+          trustedPeerKeys: Array.from(
+            new Set(
+              raw.trustedPeerKeys
+                .filter((k): k is string => typeof k === 'string')
+                .map((k) => k.trim().slice(0, 512))
+                .filter(Boolean)
+            )
+          ).slice(0, 100),
+        }
+      : {}),
+    ...(typeof raw.leaderboardTrustedOnly === 'boolean'
+      ? { leaderboardTrustedOnly: raw.leaderboardTrustedOnly }
       : {}),
     userProfile: raw.userProfile && typeof raw.userProfile === 'object'
       ? (() => {

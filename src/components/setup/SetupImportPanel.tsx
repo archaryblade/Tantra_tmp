@@ -574,10 +574,13 @@ export const SetupImportPanel: React.FC<SetupImportPanelProps> = ({
                 </div>
                 <ul className="space-y-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
                   <li>
-                    <code className="font-mono font-semibold text-slate-900 dark:text-white">physics / chemistry / maths</code>:{' '}
+                    <code className="font-mono font-semibold text-slate-900 dark:text-white">
+                      physics / biology / accounting / ...
+                    </code>
+                    :{' '}
                     {isSi
-                      ? 'එක් එක් විෂය යටතේ units ලැයිස්තුව අඩංගු වේ.'
-                      : 'Top-level subject groups holding a units array.'}
+                      ? 'ඕනෑම විෂය නාමයක් යටතේ units ලැයිස්තුව අඩංගු කළ හැක.'
+                      : 'Top-level subject keys (any stream subject) holding a units array.'}
                   </li>
                   <li>
                     <code className="font-mono font-semibold text-slate-900 dark:text-white">units[]</code>:{' '}

@@ -24,6 +24,7 @@ import {
   parseDataImportJson,
   parsePlanImportJson,
   parseSyllabusImportJson,
+  synthesizeUnitsFromRawSyllabus,
   unifySyllabusUnits,
 } from '../src/lib/planImport.ts';
 import { isSafeAvatarDataUrl } from '../src/lib/avatar.ts';
@@ -41,9 +42,15 @@ import {
 } from '../src/lib/dictionaryEngine.ts';
 import {
   DEFAULT_LEADERBOARD_PRIVACY,
+  DEFAULT_LEADERBOARD_TRUSTED_ONLY,
   buildSignedLeaderboardPacket,
   computeLocalLeaderboardBuckets,
+  deriveLeaderboardRoomId,
+  isLeaderboardPeerAuthorized,
+  isLeaderboardTrustedOnly,
+  isTrustedPeerKey,
   mergeLeaderboardPeers,
+  shortKeyFingerprint,
   verifyLeaderboardPacket,
 } from '../src/lib/leaderboard.ts';
 import {
@@ -94,9 +101,11 @@ import {
   getMinSleepMinutes,
   getRunwayPhaseForDayOffset,
   isTemptationBundleTimerActive,
+  SUBJECT_PRESETS_BY_TRACK,
   rankTopicsByMarksPerHour,
   recordSleepNightEntry,
 } from '../src/lib/studyEngine.ts';
+import { getActiveExamSubjects } from '../src/lib/examPrep.ts';
 import {
   computeWeakTopicRanks,
   inferPaperMetaFromFilename,
@@ -2809,6 +2818,240 @@ async function main() {
 
     const mergedFromLocal = mergeWorklogConflict(unseenSanitized, seenSanitized);
     assert.equal(mergedFromLocal.easterEggSeen, true);
+  });
+
+  await test('35. P2P Leaderboard known-peers-only defaults, SHA-256 room derivation & allowlist gating', async () => {
+    const plan = createBlankPlanConfig();
+    const blank = createEmptyWorklogDb();
+
+    // 1. Default workspace is known-peers-only with empty group code & allowlist
+    assert.equal(DEFAULT_LEADERBOARD_TRUSTED_ONLY, true);
+    assert.equal(isLeaderboardTrustedOnly(blank), true);
+    assert.equal(isLeaderboardTrustedOnly({}), true);
+    assert.equal(blank.leaderboardRoomCode, undefined);
+    assert.equal(blank.trustedPeerKeys, undefined);
+
+    // 2. Empty group code derives null (no public global room); non-empty code derives deterministic SHA-256 room ID
+    assert.equal(await deriveLeaderboardRoomId(''), null);
+    assert.equal(await deriveLeaderboardRoomId('   '), null);
+    const roomA1 = await deriveLeaderboardRoomId('PHYSICS-2027');
+    const roomA2 = await deriveLeaderboardRoomId('  PHYSICS-2027  ');
+    const roomB = await deriveLeaderboardRoomId('CHEM-2027');
+    assert.ok(roomA1 && roomA1.startsWith('tantra-lb-'));
+    assert.equal(roomA1, roomA2);
+    assert.notEqual(roomA1, roomB);
+
+    // 3. Trusted key matching accepts exact full key and shortKeyFingerprint
+    const samplePubKey = 'MCowBQYDK2VwAyEA8x9aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789AbCdE';
+    const sampleFp = shortKeyFingerprint(samplePubKey);
+    const unknownKey = 'MCowBQYDK2VwAyEAzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz';
+    assert.equal(isTrustedPeerKey(samplePubKey, [samplePubKey]), true);
+    assert.equal(isTrustedPeerKey(samplePubKey, [sampleFp]), true);
+    assert.equal(isTrustedPeerKey(samplePubKey, [sampleFp.replace('…', '...')]), true);
+    assert.equal(isTrustedPeerKey(unknownKey, [samplePubKey, sampleFp]), false);
+
+    // 4. Authorization checks under default allowlist vs private room vs allowlist-disabled
+    assert.equal(
+      isLeaderboardPeerAuthorized({
+        pubKey: unknownKey,
+        selfPubKey: 'self-key',
+        trustedPeerKeys: [],
+        leaderboardTrustedOnly: true,
+        activeRoomId: null,
+      }),
+      false
+    );
+    assert.equal(
+      isLeaderboardPeerAuthorized({
+        pubKey: samplePubKey,
+        selfPubKey: 'self-key',
+        trustedPeerKeys: [samplePubKey],
+        leaderboardTrustedOnly: true,
+        activeRoomId: null,
+      }),
+      true
+    );
+    assert.equal(
+      isLeaderboardPeerAuthorized({
+        pubKey: unknownKey,
+        selfPubKey: 'self-key',
+        trustedPeerKeys: [],
+        leaderboardTrustedOnly: true,
+        activeRoomId: roomA1,
+        fromActivePrivateRoom: true,
+      }),
+      true
+    );
+    assert.equal(
+      isLeaderboardPeerAuthorized({
+        pubKey: unknownKey,
+        selfPubKey: 'self-key',
+        trustedPeerKeys: [],
+        leaderboardTrustedOnly: true,
+        activeRoomId: roomA1,
+        packetRoomIds: [roomB!],
+      }),
+      false
+    );
+    assert.equal(
+      isLeaderboardPeerAuthorized({
+        pubKey: unknownKey,
+        selfPubKey: 'self-key',
+        trustedPeerKeys: [],
+        leaderboardTrustedOnly: false,
+        activeRoomId: roomA1,
+      }),
+      true
+    );
+
+    // 5. sanitizeWorklogDB trims, deduplicates, and preserves allowlist settings
+    const sanitizedLb = sanitizeWorklogDB(
+      {
+        ...createEmptyWorklogDb(),
+        leaderboardRoomCode: '  TEAM-ALPHA  ',
+        trustedPeerKeys: [`  ${samplePubKey}  `, samplePubKey, '', sampleFp],
+        leaderboardTrustedOnly: false,
+      },
+      plan
+    );
+    assert.equal(sanitizedLb.leaderboardRoomCode, 'TEAM-ALPHA');
+    assert.deepEqual(sanitizedLb.trustedPeerKeys, [samplePubKey, sampleFp]);
+    assert.equal(sanitizedLb.leaderboardTrustedOnly, false);
+  });
+
+  await test('36. Stream presets, dynamic multi-subject syllabus loading & stream-scoped filtering', () => {
+    // 1. Verify accurate G.C.E. A/L stream presets & optional electives
+    const physCore = SUBJECT_PRESETS_BY_TRACK.al_physical_science.filter((x) => !x.optional).map((x) => x.id);
+    const physOpt = SUBJECT_PRESETS_BY_TRACK.al_physical_science.filter((x) => x.optional).map((x) => x.id);
+    assert.deepEqual(physCore, ['maths', 'physics', 'chemistry']);
+    assert.deepEqual(physOpt, ['ict']);
+
+    const bioCore = SUBJECT_PRESETS_BY_TRACK.al_bio_science.filter((x) => !x.optional).map((x) => x.id);
+    const bioOpt = SUBJECT_PRESETS_BY_TRACK.al_bio_science.filter((x) => x.optional).map((x) => x.id);
+    assert.deepEqual(bioCore, ['biology', 'chemistry', 'physics']);
+    assert.deepEqual(bioOpt, ['agriculture']);
+
+    const comCore = SUBJECT_PRESETS_BY_TRACK.al_commerce.filter((x) => !x.optional).map((x) => x.id);
+    const comOpt = SUBJECT_PRESETS_BY_TRACK.al_commerce.filter((x) => x.optional).map((x) => x.id);
+    assert.deepEqual(comCore, ['accounting', 'business_studies', 'economics']);
+    assert.deepEqual(comOpt, ['ict']);
+
+    const techCore = SUBJECT_PRESETS_BY_TRACK.al_technology.filter((x) => !x.optional).map((x) => x.id);
+    assert.deepEqual(techCore, ['engineering_tech', 'biosystems_tech', 'science_for_tech', 'ict']);
+
+    const artsCore = SUBJECT_PRESETS_BY_TRACK.al_arts.filter((x) => !x.optional).map((x) => x.id);
+    const artsOpt = SUBJECT_PRESETS_BY_TRACK.al_arts.filter((x) => x.optional).map((x) => x.id);
+    assert.deepEqual(artsCore, ['economics', 'political_science', 'logic', 'geography', 'english_lit']);
+    assert.deepEqual(artsOpt, ['ict']);
+
+    // 2. Dynamic multi-subject parseSyllabusImportJson + synthesizeUnitsFromRawSyllabus + unifySyllabusUnits
+    const customSylInput = {
+      biology: {
+        units: [
+          {
+            unit_id: 'bi_u1',
+            unit_title: 'Cellular Biology',
+            total_periods: 18,
+            levels: [{ level: '1.1', lesson: 'Cell Organelles', periods: 6, topics: ['Nucleus'] }],
+          },
+        ],
+      },
+      accounting: {
+        units: [
+          {
+            unit_id: 'ac_u1',
+            unit_title: 'Financial Statements',
+            total_periods: 24,
+            levels: [{ level: '2.1', lesson: 'Income Statement', periods: 8, topics: ['Revenue'] }],
+          },
+        ],
+      },
+      astronomy: {
+        units: [
+          {
+            unit_id: 'as01',
+            unit_title: 'Orbital Mechanics',
+            total_periods: 12,
+            levels: [{ level: '1.1', lesson: 'Kepler Laws', periods: 4, topics: ['Orbits'] }],
+          },
+        ],
+      },
+    };
+    const parsedSyl = parseSyllabusImportJson(customSylInput);
+    assert.equal(parsedSyl.ok, true);
+    if (!parsedSyl.ok || !parsedSyl.syllabusRaw) {
+      throw new Error('Expected custom multi-subject syllabus to parse cleanly');
+    }
+    const synth = synthesizeUnitsFromRawSyllabus(parsedSyl.syllabusRaw);
+    assert.equal(synth.length, 3);
+    assert.deepEqual(
+      synth.map((u) => u.subject),
+      ['biology', 'accounting', 'astronomy']
+    );
+
+    const unifiedWithExtras = unifySyllabusUnits([], parsedSyl.syllabusRaw, { includeExtraSubjects: true });
+    assert.equal(unifiedWithExtras.length, 3);
+
+    // 3. Builtin multi-subject syllabus includes all 16 stream subjects & filters cleanly by stream
+    const builtinPlan = buildBuiltinPlan('latest');
+    const coveredSubjects = new Set(builtinPlan.units.map((u) => u.subject));
+    for (const subjId of [
+      'maths',
+      'physics',
+      'chemistry',
+      'biology',
+      'agriculture',
+      'accounting',
+      'business_studies',
+      'economics',
+      'engineering_tech',
+      'biosystems_tech',
+      'science_for_tech',
+      'ict',
+      'political_science',
+      'logic',
+      'geography',
+      'english_lit',
+    ]) {
+      assert.ok(coveredSubjects.has(subjId), `Builtin syllabus missing NIE units for ${subjId}`);
+    }
+
+    const dbBio = createEmptyWorklogDb();
+    dbBio.academicProfile = {
+      setupCompleted: true,
+      educationLevel: 'al',
+      streamId: 'bio_science',
+      subjects: bioCore,
+    };
+    assert.deepEqual(getActiveExamSubjects(dbBio, builtinPlan), ['biology', 'chemistry', 'physics']);
+
+    const dbCom = createEmptyWorklogDb();
+    dbCom.academicProfile = {
+      setupCompleted: true,
+      educationLevel: 'al',
+      streamId: 'commerce',
+      subjects: comCore,
+    };
+    assert.deepEqual(
+      getActiveExamSubjects(dbCom, builtinPlan),
+      ['accounting', 'business_studies', 'economics']
+    );
+
+    const dbTech = createEmptyWorklogDb();
+    dbTech.academicProfile = {
+      setupCompleted: true,
+      educationLevel: 'al',
+      streamId: 'technology',
+      subjects: techCore,
+    };
+    assert.deepEqual(getActiveExamSubjects(dbTech, builtinPlan), techCore);
+
+    // Ensure ranking & day scheduling work cleanly for non-PCM streams
+    const bioRanks = rankTopicsByMarksPerHour(dbBio, builtinPlan, { todayKey: getTodayKey() });
+    assert.ok(bioRanks.some((r) => r.subject === 'biology'));
+    assert.ok(!bioRanks.some((r) => r.subject === 'maths'));
+    const comBlocks = buildDayTemplate(getTodayKey(), 'home', builtinPlan, dbCom);
+    assert.ok(comBlocks.length > 0);
   });
 
   console.log(`\nALL ${passed} TEST SUITES PASSED`);

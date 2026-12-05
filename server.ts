@@ -220,8 +220,12 @@ function loadPlanAndSyllabus(): {
   if (storedSyllabus && typeof storedSyllabus === 'object') {
     if ('directUnits' in storedSyllabus && Array.isArray(storedSyllabus.directUnits)) {
       directUnits = storedSyllabus.directUnits;
-    } else if ('syllabusRaw' in storedSyllabus && storedSyllabus.syllabusRaw) {
-      rawSyllabus = storedSyllabus.syllabusRaw;
+    } else if (
+      'syllabusRaw' in storedSyllabus &&
+      storedSyllabus.syllabusRaw &&
+      typeof storedSyllabus.syllabusRaw === 'object'
+    ) {
+      rawSyllabus = storedSyllabus.syllabusRaw as RawSyllabus;
     } else {
       rawSyllabus = storedSyllabus as RawSyllabus;
     }
@@ -231,7 +235,9 @@ function loadPlanAndSyllabus(): {
   const hasCustomSyllabus = Boolean(rawSyllabus || directUnits);
   const plan =
     hasCustomPlan || hasCustomSyllabus
-      ? buildEffectivePlan(planRaw, rawSyllabus, directUnits)
+      ? buildEffectivePlan(planRaw, rawSyllabus, directUnits, {
+          includeExtraSyllabusSubjects: hasCustomSyllabus,
+        })
       : createBlankPlanConfig();
 
   const value = {

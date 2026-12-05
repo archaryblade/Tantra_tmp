@@ -8,7 +8,7 @@ import { BUILTIN_PLAN_TEMPLATE, BUILTIN_SYLLABUS_LATEST_RAW } from './builtinSyl
 import { buildEffectivePlan } from './planImport.ts';
 import { nowMs } from './time.ts';
 
-export const LATEST_SYLLABUS_VERSION = '2026.1';
+export const LATEST_SYLLABUS_VERSION = '2026.2';
 export const NIE_2017_SYLLABUS_VERSION = '2017.0';
 
 export interface SyllabusEditionInfo {
@@ -33,9 +33,9 @@ export const SYLLABUS_CATALOG: readonly SyllabusEditionInfo[] = [
     badge: 'Recommended · Auto-Updates',
     badgeSi: 'නිර්දේශිතයි · ස්වයං-යාවත්කාලීන',
     subtitle:
-      'Built-in current A/L syllabus (Physics, Chemistry, Combined Maths). Automatically migrates when newer app editions ship while keeping your marks & unit progress.',
+      'Built-in current NIE A/L syllabi across Physical Science, Bio Science, Commerce, Technology, Arts & ICT. Automatically migrates while preserving your marks & progress.',
     subtitleSi:
-      'භෞතික විද්‍යාව, රසායන විද්‍යාව හා සංයුක්ත ගණිතය සඳහා නවතම නිර්දේශය. නව යාවත්කාලීන වලදී ඔබේ ලකුණු හා ප්‍රගතිය සුරැකිව ස්වයංක්‍රීයව යාවත්කාලීන වේ.',
+      'භෞතික, ජීව, වාණිජ, තාක්ෂණ, කලා හා තොරතුරු තාක්ෂණ ධාරා සඳහා නවතම NIE විෂය නිර්දේශය. ඔබේ ලකුණු හා ප්‍රගතිය සුරැකිව ස්වයංක්‍රීයව යාවත්කාලීන වේ.',
     recommended: true,
     autoUpdates: true,
   },
@@ -60,7 +60,9 @@ export function getSyllabusEditionInfo(choice: SyllabusEditionChoice = 'latest')
 }
 
 export function buildBuiltinPlan(choice: SyllabusEditionChoice = 'latest'): PlanConfig {
-  const effective = buildEffectivePlan(BUILTIN_PLAN_TEMPLATE, BUILTIN_SYLLABUS_LATEST_RAW);
+  const effective = buildEffectivePlan(BUILTIN_PLAN_TEMPLATE, BUILTIN_SYLLABUS_LATEST_RAW, null, {
+    includeExtraSyllabusSubjects: true,
+  });
   if (choice === 'nie-2017') {
     return {
       ...effective,
@@ -87,15 +89,23 @@ export function resolveBuiltinPlanForProfile(opts: {
   const usesAlBuiltin =
     explicitChoice !== undefined ||
     (academicProfile.educationLevel === 'al' && currentPlan.units.length === 0);
-  if (!usesAlBuiltin) return currentPlan;
+  if (!usesAlBuiltin && hasCustomPlan) return currentPlan;
 
   const choice: SyllabusEditionChoice = explicitChoice === 'nie-2017' ? 'nie-2017' : 'latest';
   const builtin = buildBuiltinPlan(choice);
 
   if (hasCustomPlan) {
+    if (currentPlan.units.length === 0) {
+      return {
+        ...currentPlan,
+        units: builtin.units,
+      };
+    }
+    const existingIds = new Set(currentPlan.units.map((u) => u.id));
+    const missingUnits = builtin.units.filter((u) => !existingIds.has(u.id));
     return {
       ...currentPlan,
-      units: currentPlan.units.length > 0 ? currentPlan.units : builtin.units,
+      units: missingUnits.length > 0 ? [...currentPlan.units, ...missingUnits] : currentPlan.units,
     };
   }
   return builtin;

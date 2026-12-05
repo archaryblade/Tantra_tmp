@@ -49,6 +49,7 @@ import {
 } from './magicui.tsx';
 import { SpotlightCard } from './reactbits.tsx';
 import { AppSelect } from './ui.tsx';
+import { MathText } from './MathText.tsx';
 import type { WizardFlow } from './GuidedTaskWizard.tsx';
 import { readSessionJSON, writeSessionJSON } from '../lib/safeStorage.ts';
 import { computeBehavioralAnalytics } from '../lib/studyEngine.ts';
@@ -101,6 +102,7 @@ import {
   getTrainingShortLabel,
   isTrainingEnabled,
   normalizeRunwayWeights,
+  normalizeSubjectId,
 } from '../lib/studyEngine.ts';
 import {
   canonicalizeSubjectName,
@@ -877,28 +879,27 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   const scopedLinkUnits = useMemo(() => {
     const part = db.academicProfile?.mathsPart || 'all';
     return plan.units.filter((u) => {
-      if (!activeExamSubjects.includes(u.subject)) return false;
-      if (u.subject === 'maths' && part !== 'all' && u.part !== part) return false;
+      const normSubj = normalizeSubjectId(u.subject);
+      if (!activeExamSubjects.includes(normSubj)) return false;
+      if (normSubj === 'maths' && part !== 'all' && u.part !== part) return false;
       return true;
     });
   }, [plan.units, activeExamSubjects, db.academicProfile?.mathsPart]);
 
   const pillarRows: Array<[string, number, string]> = useMemo(() => {
     const rows: Array<[string, number, string]> = [];
-    const seenCanon = new Set<string>();
+    const seenCanonIdx = new Map<string, number>();
     const thTag = isSi ? 'සි' : 'th';
     const prTag = isSi ? 'ප්‍ර' : 'pr';
     const addCanonicalRow = (keyId: string, label: string, mins: number, detail: string) => {
       const key = keyId.toLowerCase();
-      if (seenCanon.has(key)) {
-        const existingIdx = rows.findIndex(([rLabel]) => rLabel.toLowerCase() === key);
-        if (existingIdx >= 0) {
-          const prevMin = rows[existingIdx][1];
-          rows[existingIdx] = [rows[existingIdx][0], prevMin + mins, `${prevMin + mins}${minUnit}`];
-        }
+      const existingIdx = seenCanonIdx.get(key);
+      if (existingIdx !== undefined) {
+        const prevMin = rows[existingIdx][1];
+        rows[existingIdx] = [rows[existingIdx][0], prevMin + mins, `${prevMin + mins}${minUnit}`];
         return;
       }
-      seenCanon.add(key);
+      seenCanonIdx.set(key, rows.length);
       rows.push([label, mins, detail]);
     };
 
@@ -929,12 +930,14 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
     for (const [cName, cMin] of Object.entries(breakdown.customSubjectTotals || {})) {
       const canon = canonicalizeSubjectName(cName, db);
-      addCanonicalRow(canon, getSubjectLabelI18n(canon, lang, canon), cMin, `${cMin}${minUnit}`);
+      addCanonicalRow(normalizeSubjectId(canon), getSubjectLabelI18n(canon, lang, canon), cMin, `${cMin}${minUnit}`);
     }
     for (const s of allActiveSubjs) {
-      if (activeExamSubjects.includes(s as 'maths' | 'physics' | 'chemistry')) continue;
+      if ((s === 'maths' || s === 'physics' || s === 'chemistry') && activeExamSubjects.includes(s)) {
+        continue;
+      }
       const disp = getSubjectDisplayName(s, db);
-      addCanonicalRow(s, getSubjectLabelI18n(s, lang, disp), 0, `0${minUnit}`);
+      addCanonicalRow(normalizeSubjectId(s), getSubjectLabelI18n(s, lang, disp), 0, `0${minUnit}`);
     }
 
     if (trainingEnabled || breakdown.vM > 0) {
@@ -1524,7 +1527,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
             return (
               <div
                 key={camp.id}
-                className="glass-panel flex items-center justify-between gap-4 rounded-2xl px-4 py-3"
+                className="glass-panel swiss-editorial-divider flex items-center justify-between gap-4 rounded-2xl px-4 py-3"
               >
                 <div>
                   <div className="accent-text text-xs font-medium">
@@ -2656,7 +2659,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
             </div>
 
             {/* Due Next (FSRS Due + Recent 48h Class Consolidations) */}
-            <div className="glass-panel notebook-card-sage rounded-lg border border-slate-300/60 p-4 dark:border-white/10 space-y-3">
+            <div className="glass-panel notebook-card-sage resize-y overflow-auto rounded-lg border border-slate-300/60 p-4 dark:border-white/10 space-y-3">
               <div className="flex items-center justify-between border-b border-slate-300/60 pb-2 dark:border-white/10">
                 <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-800 dark:text-[#bef264]">
                   <ListChecks className="h-3.5 w-3.5 text-[#a3e635]" />
@@ -2671,13 +2674,14 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 {dueFsrsCards.slice(0, 3).map((card) => (
                   <div
                     key={card.id}
+                    title={card.front}
                     className="flex items-center justify-between gap-2 border-b border-slate-200/70 pb-1.5 dark:border-white/[0.07]"
                   >
-                    <span className="min-w-0 truncate text-slate-800 dark:text-slate-200">
+                    <span className="min-w-0 truncate text-slate-800 hover:whitespace-normal hover:break-words dark:text-slate-200">
                       <span className="mr-1.5 font-mono text-[10px] uppercase text-[#65a30d] dark:text-[#a3e635]">
                         FSRS
                       </span>
-                      {card.front}
+                      <MathText text={card.front} />
                     </span>
                     <span className="shrink-0 font-mono text-[10px] text-slate-500 dark:text-slate-400">
                       {getSubjectLabelI18n(card.subject, lang, getSubjectDisplayName(card.subject, db))}
@@ -2685,28 +2689,32 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   </div>
                 ))}
 
-                {recentClassConsolidations.slice(0, 3).map(({ dayKey, block }) => (
-                  <div
-                    key={`${dayKey}_${block.id}`}
-                    className="flex items-center justify-between gap-2 border-b border-slate-200/70 pb-1.5 dark:border-white/[0.07]"
-                  >
-                    <span className="min-w-0 truncate text-slate-800 dark:text-slate-200">
-                      <span className="mr-1.5 font-mono text-[10px] uppercase text-[#65a30d] dark:text-[#a3e635]">
-                        48h
+                {recentClassConsolidations.slice(0, 3).map(({ dayKey, block }) => {
+                  const translatedTitle = translateBlockTitle(
+                    block.title,
+                    { cat: block.cat, unitId: block.unit, customSubject: block.customSubject, stage: block.stage },
+                    lang,
+                    plan,
+                    db
+                  );
+                  return (
+                    <div
+                      key={`${dayKey}_${block.id}`}
+                      title={translatedTitle}
+                      className="flex items-center justify-between gap-2 border-b border-slate-200/70 pb-1.5 dark:border-white/[0.07]"
+                    >
+                      <span className="min-w-0 truncate text-slate-800 hover:whitespace-normal hover:break-words dark:text-slate-200">
+                        <span className="mr-1.5 font-mono text-[10px] uppercase text-[#65a30d] dark:text-[#a3e635]">
+                          48h
+                        </span>
+                        <MathText text={translatedTitle} />
                       </span>
-                      {translateBlockTitle(
-                        block.title,
-                        { cat: block.cat, unitId: block.unit, customSubject: block.customSubject, stage: block.stage },
-                        lang,
-                        plan,
-                        db
-                      )}
-                    </span>
-                    <span className="shrink-0 font-mono text-[10px] tabular-nums text-slate-500 dark:text-slate-400">
-                      {dayKey.slice(5)}
-                    </span>
-                  </div>
-                ))}
+                      <span className="shrink-0 font-mono text-[10px] tabular-nums text-slate-500 dark:text-slate-400">
+                        {dayKey.slice(5)}
+                      </span>
+                    </div>
+                  );
+                })}
 
                 {dueFsrsCards.length === 0 &&
                   recentClassConsolidations.length === 0 &&
@@ -2714,11 +2722,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     <button
                       key={tr.unitId}
                       type="button"
+                      title={tr.title}
                       onClick={() => onOpenUnitMarks(tr.unitId)}
                       className="flex w-full items-center justify-between gap-2 border-b border-slate-200/70 pb-1.5 text-left transition-colors hover:text-[#65a30d] dark:border-white/[0.07] dark:hover:text-[#bef264]"
                     >
-                      <span className="min-w-0 truncate font-medium text-slate-800 dark:text-slate-200">
-                        {tr.title}
+                      <span className="min-w-0 truncate font-medium text-slate-800 hover:whitespace-normal hover:break-words dark:text-slate-200">
+                        <MathText text={tr.title} />
                       </span>
                       <span className="shrink-0 font-mono text-[10px] tabular-nums text-[#65a30d] dark:text-[#a3e635]">
                         {tr.currentPct !== null ? `${Math.round(tr.currentPct)}%` : 'New'}
@@ -3191,7 +3200,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         >
           {/* Up Next / Active / Resume Paused Spotlight Card */}
           {recBlock && (
-            <div className="glass-panel relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-slate-200/70 px-4 py-3.5 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
+            <div className="glass-panel swiss-editorial-divider relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-slate-200/70 px-4 py-3.5 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
               <div className="relative z-10 min-w-0">
                 <div className="accent-text text-xs font-semibold">
                   {recBlock.status === 'running'
@@ -3252,7 +3261,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           )}
 
           {displayBlocks.length === 0 ? (
-            <div className="glass-panel rounded-2xl p-8 text-center">
+            <div className="glass-panel swiss-editorial-divider rounded-2xl p-8 text-center">
               <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
                 {blocks.length > 0 && hiddenCompletedCount > 0
                   ? isSi

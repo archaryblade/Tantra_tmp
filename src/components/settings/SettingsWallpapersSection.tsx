@@ -72,6 +72,17 @@ export const SettingsWallpapersSection: React.FC<SettingsWallpapersSectionProps>
     }
   }, []);
 
+  const dedupePlaylistById = (items: VideoWallpaperItem[]): VideoWallpaperItem[] => {
+    const seen = new Set<string>();
+    const out: VideoWallpaperItem[] = [];
+    for (const item of items) {
+      if (!item?.id || seen.has(item.id)) continue;
+      seen.add(item.id);
+      out.push(item);
+    }
+    return out;
+  };
+
   const handlePickElectronVideos = async (mode: 'files' | 'folder') => {
     if (!electronVideoFs) return;
     setUploading(true);
@@ -98,7 +109,7 @@ export const SettingsWallpapersSection: React.FC<SettingsWallpapersSectionProps>
         if (replaceExisting) {
           await clearAllLocalVideos();
         }
-        const nextPlaylist = replaceExisting ? added : [...playlist, ...added];
+        const nextPlaylist = dedupePlaylistById(replaceExisting ? added : [...playlist, ...added]);
         onUpdateAppearance({
           wallpaperId: 'video',
           solidMode: false,
@@ -122,7 +133,7 @@ export const SettingsWallpapersSection: React.FC<SettingsWallpapersSectionProps>
       }
       const added = await saveLocalVideoFiles(files);
       if (added.length > 0) {
-        const nextPlaylist = replaceExisting ? added : [...playlist, ...added];
+        const nextPlaylist = dedupePlaylistById(replaceExisting ? added : [...playlist, ...added]);
         onUpdateAppearance({
           wallpaperId: 'video',
           solidMode: false,

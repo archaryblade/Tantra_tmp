@@ -298,8 +298,8 @@ function parseBrowserEffectivePlan(
   if (storedSyl && typeof storedSyl === 'object') {
     if ('directUnits' in storedSyl && Array.isArray(storedSyl.directUnits)) {
       directUnits = storedSyl.directUnits;
-    } else if ('syllabusRaw' in storedSyl && storedSyl.syllabusRaw) {
-      rawSyllabus = storedSyl.syllabusRaw;
+    } else if ('syllabusRaw' in storedSyl && storedSyl.syllabusRaw && typeof storedSyl.syllabusRaw === 'object') {
+      rawSyllabus = storedSyl.syllabusRaw as RawSyllabus;
     } else {
       rawSyllabus = storedSyl as RawSyllabus;
     }
@@ -308,7 +308,9 @@ function parseBrowserEffectivePlan(
   const hasCustomSyllabus = Boolean(rawSyllabus || directUnits);
   const plan =
     hasCustomPlan || hasCustomSyllabus
-      ? buildEffectivePlan(planRaw, rawSyllabus, directUnits)
+      ? buildEffectivePlan(planRaw, rawSyllabus, directUnits, {
+          includeExtraSyllabusSubjects: hasCustomSyllabus,
+        })
       : createBlankPlanConfig();
   return {
     plan,

@@ -16,14 +16,13 @@ app.setName(APP_NAME);
 
 if (process.platform === 'linux') {
   app.commandLine.appendSwitch('disable-dev-shm-usage');
-  // FUSE AppImages are mounted nosuid and modern distros (e.g. Ubuntu 24.04 AppArmor) restrict unprivileged userns
-  if (
-    process.env.APPIMAGE &&
-    process.env.TANTRA_SANDBOX !== '1' &&
-    !app.commandLine.hasSwitch('no-sandbox')
-  ) {
-    app.commandLine.appendSwitch('no-sandbox');
-  }
+}
+if (
+  (process.platform === 'linux' || process.platform === 'win32') &&
+  process.env.TANTRA_SANDBOX !== '1' &&
+  !app.commandLine.hasSwitch('no-sandbox')
+) {
+  app.commandLine.appendSwitch('no-sandbox');
 }
 
 let mainWindow = null;
@@ -313,7 +312,7 @@ function buildAppMenu() {
       submenu: [{ role: 'minimize' }, { role: 'close' }],
     },
   ];
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate(template) : null);
 }
 
 function registerIpcHandlers() {
@@ -534,6 +533,7 @@ function createMainWindow(url) {
     title: APP_NAME,
     backgroundColor: '#0b1120',
     icon: appIcon,
+    autoHideMenuBar: true,
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -581,10 +581,31 @@ function createMainWindow(url) {
   win.webContents.setWindowOpenHandler(({ url: rawUrl }) => {
     try {
       const parsed = new URL(rawUrl);
+      const isSameOriginBlob =
+        parsed.protocol === 'blob:' && appOrigin && rawUrl.startsWith(`blob:${appOrigin}/`);
+      const isSameOriginHttp =
+        (parsed.protocol === 'https:' || parsed.protocol === 'http:') && parsed.origin === appOrigin;
+      if (isSameOriginBlob || isSameOriginHttp) {
+        return {
+          action: 'allow',
+          overrideBrowserWindowOptions: {
+            width: 1120,
+            height: 820,
+            autoHideMenuBar: true,
+            backgroundColor: '#0b1120',
+            icon: appIcon,
+            webPreferences: {
+              contextIsolation: true,
+              nodeIntegration: false,
+              sandbox: true,
+              webSecurity: true,
+              allowRunningInsecureContent: false,
+            },
+          },
+        };
+      }
       if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-        if (parsed.origin !== appOrigin) {
-          void shell.openExternal(parsed.toString());
-        }
+        void shell.openExternal(parsed.toString());
       }
     } catch {
       // Ignore malformed popup URLs
@@ -647,7 +668,10 @@ if (!gotSingleInstanceLock) {
             return '';
           }
         })();
-        if (reqOrigin === appOrigin && (permission === 'media' || permission === 'fullscreen')) {
+        if (
+          reqOrigin === appOrigin &&
+          (permission === 'media' || permission === 'fullscreen' || permission === 'pointerLock')
+        ) {
           callback(true);
           return;
         }

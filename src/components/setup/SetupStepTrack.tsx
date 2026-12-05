@@ -38,7 +38,7 @@ interface SetupStepTrackProps {
   streamId: AlStreamId;
   streamOrProgram: string;
   selectedSubjects: string[];
-  allSubjectChoices: Array<{ id: string; name: string; isCustom: boolean }>;
+  allSubjectChoices: Array<{ id: string; name: string; isCustom: boolean; optional?: boolean }>;
   mathsPart: MathsPartFilter;
   sleepMin: number;
   autosaveEnabled: boolean;
@@ -253,8 +253,10 @@ export const SetupStepTrack: React.FC<SetupStepTrackProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {allSubjectChoices.map((sub) => {
+        {(() => {
+          const coreChoices = allSubjectChoices.filter((c) => !c.optional);
+          const optionalChoices = allSubjectChoices.filter((c) => c.optional);
+          const renderSubjectBtn = (sub: { id: string; name: string; isCustom: boolean; optional?: boolean }) => {
             const checked = selectedSubjects.includes(sub.id);
             return (
               <button
@@ -277,8 +279,27 @@ export const SetupStepTrack: React.FC<SetupStepTrackProps> = ({
                 )}
               </button>
             );
-          })}
-        </div>
+          };
+          return (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {coreChoices.map(renderSubjectBtn)}
+              </div>
+              {optionalChoices.length > 0 && (
+                <div>
+                  <div className="mb-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    {isSi
+                      ? 'විකල්ප / අමතර විෂයයන් (අවශ්‍ය නම් තෝරන්න)'
+                      : 'Optional / Alternative Electives (non-stream)'}
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {optionalChoices.map(renderSubjectBtn)}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         <div className="mt-2.5 flex items-center gap-2">
           <input

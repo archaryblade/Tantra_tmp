@@ -10,7 +10,7 @@ import { getOrCreateSigningIdentity } from './trustAndGraph.ts';
 import { getBlockEffectiveSec, getBlockXpDelta, isPaperBlock } from './xp.ts';
 
 export const LEADERBOARD_APP_ID = 'learnos-2-leaderboard-v1';
-export const LEADERBOARD_ROOM_ID = 'tantra-nous-leaderboard-v1';
+export const DEFAULT_LEADERBOARD_TRUSTED_ONLY = true;
 
 export type LeaderboardTimeframe = 'day' | 'week' | 'month';
 export type LeaderboardSortKey =
@@ -93,6 +93,73 @@ function getSubtle(): SubtleCrypto | null {
     // ignore
   }
   return null;
+}
+
+export function isLeaderboardTrustedOnly(
+  db?: Pick<WorklogDB, 'leaderboardTrustedOnly'> | null
+): boolean {
+  return db?.leaderboardTrustedOnly !== false;
+}
+
+export function normalizeLeaderboardGroupCode(raw?: string | null): string {
+  return String(raw || '').trim().slice(0, 64);
+}
+
+export function normalizeTrustedPeerKeyInput(raw?: string | null): string {
+  return String(raw || '').trim().slice(0, 512);
+}
+
+export async function deriveLeaderboardRoomId(
+  groupCode?: string | null
+): Promise<string | null> {
+  const clean = normalizeLeaderboardGroupCode(groupCode);
+  if (!clean) return null;
+  const subtle = getSubtle();
+  if (!subtle) return null;
+  const digest = await subtle.digest('SHA-256', new TextEncoder().encode(clean));
+  const hex = Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return `tantra-lb-${hex.slice(0, 48)}`;
+}
+
+export function isTrustedPeerKey(
+  pubKey: string,
+  trustedKeys?: readonly string[] | null
+): boolean {
+  const cleanPub = String(pubKey || '').trim();
+  if (!cleanPub || !Array.isArray(trustedKeys) || trustedKeys.length === 0) return false;
+  const fp = shortKeyFingerprint(cleanPub);
+  for (const rawEntry of trustedKeys) {
+    if (typeof rawEntry !== 'string') continue;
+    const entry = rawEntry.trim();
+    if (!entry) continue;
+    if (entry === cleanPub) return true;
+    const normEntryFp = entry.replace(/\.\.\./g, '…');
+    if (normEntryFp === fp) return true;
+  }
+  return false;
+}
+
+export function isLeaderboardPeerAuthorized(opts: {
+  pubKey: string;
+  selfPubKey?: string | null;
+  trustedPeerKeys?: readonly string[] | null;
+  leaderboardTrustedOnly?: boolean;
+  activeRoomId?: string | null;
+  packetRoomIds?: readonly string[] | null;
+  fromActivePrivateRoom?: boolean;
+}): boolean {
+  if (opts.selfPubKey && opts.pubKey === opts.selfPubKey) return true;
+  if (opts.leaderboardTrustedOnly === false) return true;
+  if (isTrustedPeerKey(opts.pubKey, opts.trustedPeerKeys)) return true;
+  if (opts.activeRoomId) {
+    if (opts.fromActivePrivateRoom) return true;
+    if (Array.isArray(opts.packetRoomIds) && opts.packetRoomIds.includes(opts.activeRoomId)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function sanitizeLeaderboardPrivacy(

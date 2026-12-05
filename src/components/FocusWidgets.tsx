@@ -190,7 +190,7 @@ export const FloatingTimer: React.FC<FloatingTimerProps> = ({
     const remPct = clamp(Math.round((breakRemainingSec / totalBrkSec) * 100), 0, 100);
 
     return (
-      <div className="glass-overlay fixed bottom-4 right-4 z-40 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border-emerald-500/40 p-4 shadow-xl">
+      <div className="glass-overlay fixed bottom-4 right-4 z-40 w-[25rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border-emerald-500/40 p-4 shadow-xl">
         <BorderBeam size={58} duration={5} colorFrom="#10b981" colorTo="#34d399" />
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-emerald-600 dark:text-emerald-400">
           <span className="inline-flex min-w-0 items-center gap-1.5">
@@ -203,7 +203,7 @@ export const FloatingTimer: React.FC<FloatingTimerProps> = ({
             </span>
           )}
         </div>
-        <div className="relative z-10 mt-2 flex items-center justify-between gap-2">
+        <div className="relative z-10 mt-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <AnimatedCircularProgressBar
               value={remPct}
@@ -216,7 +216,7 @@ export const FloatingTimer: React.FC<FloatingTimerProps> = ({
               {formatHms(breakRemainingSec)}
             </div>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => onExtendBreak(activeBreakBlock.id, 5)}

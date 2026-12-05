@@ -121,18 +121,9 @@ const AudioPeerCard: React.FC<{
   onBan: (userId: string) => void;
 }> = ({ peer, muted, selfIsAdmin, onNudge, onVerifyAudit, onBan }) => {
   const { lang, t } = useI18n();
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const [speakingLevel, setSpeakingLevel] = useState(0);
   const peerIsAdmin = peer.roles.includes('admin');
   const isCall = peer.mode === 'call';
-
-  useEffect(() => {
-    const el = audioRef.current;
-    if (!el) return;
-    el.srcObject = peer.remoteStream;
-    el.muted = muted;
-    if (peer.remoteStream) void el.play().catch(() => {});
-  }, [peer.remoteStream, muted]);
 
   useEffect(() => {
     if (!peer.remoteStream || !peer.hasAudio || muted) {
@@ -193,7 +184,6 @@ const AudioPeerCard: React.FC<{
           : 'border-slate-300/60 dark:border-white/15'
       }`}
     >
-      <audio ref={audioRef} muted={muted} autoPlay className="hidden" />
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <div

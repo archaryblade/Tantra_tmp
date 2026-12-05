@@ -17,7 +17,11 @@ import {
   getAllActiveSubjects,
   getCanonicalSubjectOptions,
 } from '../lib/examPrep.ts';
-import { computeWeightPlateauDiagnostic, getSubjectDisplayName } from '../lib/studyEngine.ts';
+import {
+  computeWeightPlateauDiagnostic,
+  getSubjectDisplayName,
+  normalizeSubjectId,
+} from '../lib/studyEngine.ts';
 import { calcUnitStats, computeStats, getBlockEffectiveSec, isPaperBlock } from '../lib/xp.ts';
 import { getRankLabelI18n, getSubjectLabelI18n, type Language } from '../lib/i18n.ts';
 import { saveTextExport } from '../lib/storageApi.ts';
@@ -159,20 +163,27 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
 
   const maxHours = Math.max(4, ...chartDays.map((d) => d.hours));
 
-  const isAlLevel =
-    Boolean(db.academicProfile?.setupCompleted) &&
-    (!db.academicProfile?.educationLevel || db.academicProfile.educationLevel === 'al');
   const activeExamSubjects = getActiveExamSubjects(db, plan);
   const allActiveSubjects = getAllActiveSubjects(db, plan);
   const mathsPart = db.academicProfile?.mathsPart || 'all';
-  const nieSubjectRows = activeExamSubjects.map((subj) => {
+  const unitBackedSubjects = activeExamSubjects.filter((subj) =>
+    plan.units.some((u) => {
+      const norm = normalizeSubjectId(u.subject);
+      if (norm !== subj) return false;
+      if (subj === 'maths' && mathsPart !== 'all' && u.part !== mathsPart) return false;
+      return true;
+    })
+  );
+  const unitBackedSet = new Set(unitBackedSubjects);
+  const nieSubjectRows = unitBackedSubjects.map((subj) => {
     const units = plan.units.filter((u) => {
-      if (u.subject !== subj) return false;
+      if (normalizeSubjectId(u.subject) !== subj) return false;
       if (subj === 'maths' && mathsPart !== 'all' && u.part !== mathsPart) return false;
       return true;
     });
     const theoryDone = units.filter((u) => db.theoryUnits?.[u.id]).length;
     const mastered = units.filter((u) => calcUnitStats(db, u.id).mastered).length;
+    const displayName = getSubjectDisplayName(subj, db);
     return {
       isNie: true as const,
       subject:
@@ -182,9 +193,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             : mathsPart === 'applied'
               ? t('subj.applied')
               : t('subj.maths')
-          : subj === 'physics'
-            ? t('subj.physics')
-            : t('subj.chemistry'),
+          : getSubjectLabelI18n(subj, lang, displayName),
       total: units.length,
       theoryDone,
       mastered,
@@ -193,7 +202,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     };
   });
   const nonNieSubjectRows = allActiveSubjects
-    .filter((s) => !isAlLevel || (s !== 'maths' && s !== 'physics' && s !== 'chemistry'))
+    .filter((s) => !unitBackedSet.has(normalizeSubjectId(s)))
     .map((subj) => {
       const displayName = getSubjectDisplayName(subj, db);
       let loggedBlocks = 0;

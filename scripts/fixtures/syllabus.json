@@ -1,6 +1,6 @@
 {
   "meta": {
-    "source": "NIE Sri Lanka G.C.E. A/L syllabi (Physics 2017, Chemistry 2017, Combined Mathematics)",
+    "source": "NIE Sri Lanka G.C.E. A/L syllabi (All Streams: Physical Science, Bio Science, Commerce, Technology, Arts & ICT)",
     "note": "unit = syllabus unit; level = competency level (a lesson); periods = teaching periods; topics = syllabus contents"
   },
   "physics": {
@@ -4134,6 +4134,2986 @@
             "topics": [
               "Introduction to Measures of skewness",
               "Karl Pearson’s measures of skewness"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "biology": {
+    "units": [
+      {
+        "id": "bi01",
+        "title": "Introduction to Biology",
+        "periods": 10,
+        "levels": [
+          {
+            "level": "1.1",
+            "lesson": "Scope of Biology and Diversity of Living Organisms",
+            "periods": 5,
+            "topics": [
+              "Characteristics of living organisms",
+              "Levels of biological organization",
+              "Scientific method in biology"
+            ]
+          },
+          {
+            "level": "1.2",
+            "lesson": "Role of Biologists in Sustainable Development",
+            "periods": 5,
+            "topics": [
+              "Food security & agriculture",
+              "Health & disease prevention",
+              "Conservation & biotechnology"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bi02",
+        "title": "Chemical and Cellular Basis of Life",
+        "periods": 36,
+        "levels": [
+          {
+            "level": "2.1",
+            "lesson": "Biological Molecules and Water",
+            "periods": 12,
+            "topics": [
+              "Properties of water",
+              "Carbohydrates, lipids & proteins",
+              "Nucleic acids (DNA & RNA)",
+              "Vitamins & minerals"
+            ]
+          },
+          {
+            "level": "2.2",
+            "lesson": "Cell Structure, Organelles and Microscopy",
+            "periods": 12,
+            "topics": [
+              "Prokaryotic vs eukaryotic cells",
+              "Fluid mosaic model of plasma membrane",
+              "Endomembrane system, mitochondria & chloroplasts"
+            ]
+          },
+          {
+            "level": "2.3",
+            "lesson": "Enzymes, Cell Cycle and Energy Transformations",
+            "periods": 12,
+            "topics": [
+              "Enzyme kinetics & inhibition",
+              "Mitosis & meiosis",
+              "Photosynthesis & cellular respiration (ATP)"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bi03",
+        "title": "Evolution and Diversity of Organisms",
+        "periods": 34,
+        "levels": [
+          {
+            "level": "3.1",
+            "lesson": "Origin of Life and Evolutionary Theories",
+            "periods": 10,
+            "topics": [
+              "Biochemical evolution",
+              "Lamarckism, Darwinism & Neo-Darwinism",
+              "Speciation & natural selection"
+            ]
+          },
+          {
+            "level": "3.2",
+            "lesson": "Classification and Kingdom Diversity",
+            "periods": 24,
+            "topics": [
+              "Three-domain classification",
+              "Bacteria, Archaea & Protista",
+              "Fungi, Plantae (Bryophyta to Angiospermae) & Animalia phyla"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bi04",
+        "title": "Plant Form and Function",
+        "periods": 42,
+        "levels": [
+          {
+            "level": "4.1",
+            "lesson": "Plant Tissues, Primary and Secondary Growth",
+            "periods": 14,
+            "topics": [
+              "Meristematic & permanent tissues",
+              "Anatomy of root, stem & leaf",
+              "Secondary thickening & wood formation"
+            ]
+          },
+          {
+            "level": "4.2",
+            "lesson": "Transport, Nutrition and Plant Growth Regulators",
+            "periods": 16,
+            "topics": [
+              "Water potential & transpiration",
+              "Phloem translocation (pressure-flow)",
+              "Mineral nutrition & plant hormones (auxin, gibberellin, cytokinin, ABA, ethylene)"
+            ]
+          },
+          {
+            "level": "4.3",
+            "lesson": "Plant Reproduction and Stress Responses",
+            "periods": 12,
+            "topics": [
+              "Alternation of generations",
+              "Double fertilization in angiosperms",
+              "Photoperiodism & plant defense"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bi05",
+        "title": "Animal Form and Function",
+        "periods": 72,
+        "levels": [
+          {
+            "level": "5.1",
+            "lesson": "Animal Tissues, Nutrition and Gas Exchange",
+            "periods": 18,
+            "topics": [
+              "Epithelial, connective, muscular & nervous tissues",
+              "Human digestive system & absorption",
+              "Respiratory organs, ventilation & oxygen dissociation"
+            ]
+          },
+          {
+            "level": "5.2",
+            "lesson": "Circulation, Immunity and Osmoregulation",
+            "periods": 20,
+            "topics": [
+              "Human heart & cardiac cycle",
+              "Innate & adaptive immunity",
+              "Nephron structure, urine formation & homeostasis"
+            ]
+          },
+          {
+            "level": "5.3",
+            "lesson": "Nervous Coordination, Sensory Organs and Movement",
+            "periods": 18,
+            "topics": [
+              "Action potential & synaptic transmission",
+              "Brain structure, eye & ear",
+              "Human skeleton & sliding filament theory"
+            ]
+          },
+          {
+            "level": "5.4",
+            "lesson": "Endocrine Regulation and Human Reproduction",
+            "periods": 16,
+            "topics": [
+              "Hypothalamus-pituitary axis & feedback",
+              "Gametogenesis, menstrual cycle & embryonic development"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bi06",
+        "title": "Genetics",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "6.1",
+            "lesson": "Mendelian Inheritance and Extensions",
+            "periods": 12,
+            "topics": [
+              "Monohybrid & dihybrid crosses",
+              "Incomplete dominance, codominance & multiple alleles",
+              "Epistasis & polygenic inheritance"
+            ]
+          },
+          {
+            "level": "6.2",
+            "lesson": "Linkage, Sex-Linked Traits and Population Genetics",
+            "periods": 12,
+            "topics": [
+              "Chromosome mapping & sex linkage",
+              "Pedigree analysis & mutations",
+              "Hardy-Weinberg equilibrium"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bi07",
+        "title": "Molecular Biology and Recombinant DNA Technology",
+        "periods": 32,
+        "levels": [
+          {
+            "level": "7.1",
+            "lesson": "DNA Replication, Transcription and Translation",
+            "periods": 16,
+            "topics": [
+              "Semiconservative replication & enzymes",
+              "Genetic code, transcription & RNA processing",
+              "Protein synthesis & lac operon regulation"
+            ]
+          },
+          {
+            "level": "7.2",
+            "lesson": "Recombinant DNA Technology and Applications",
+            "periods": 16,
+            "topics": [
+              "Restriction enzymes, vectors & PCR",
+              "Gel electrophoresis & DNA fingerprinting",
+              "GMOs, gene therapy & biosafety"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bi08",
+        "title": "Environmental Biology",
+        "periods": 28,
+        "levels": [
+          {
+            "level": "8.1",
+            "lesson": "Ecosystems, Energy Flow and Biomes",
+            "periods": 14,
+            "topics": [
+              "Trophic levels & ecological pyramids",
+              "Carbon & nitrogen cycles",
+              "Tropical rainforest, mangrove & coral reef ecosystems of Sri Lanka"
+            ]
+          },
+          {
+            "level": "8.2",
+            "lesson": "Biodiversity Conservation and Global Change",
+            "periods": 14,
+            "topics": [
+              "Endemism & IUCN Red List categories",
+              "In-situ & ex-situ conservation",
+              "Climate change, eutrophication & ozone depletion"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bi09",
+        "title": "Microbiology",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "9.1",
+            "lesson": "Diversity of Microorganisms and Laboratory Techniques",
+            "periods": 12,
+            "topics": [
+              "Bacteria, fungi & viruses",
+              "Sterilization, aseptic techniques & culture media"
+            ]
+          },
+          {
+            "level": "9.2",
+            "lesson": "Medical, Industrial and Environmental Microbiology",
+            "periods": 12,
+            "topics": [
+              "Microbial diseases & antibiotics",
+              "Fermentation, biofertilizers & wastewater treatment"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bi10",
+        "title": "Applied Biology",
+        "periods": 18,
+        "levels": [
+          {
+            "level": "10.1",
+            "lesson": "Aquaculture, Ornamental Fish and Plant Tissue Culture",
+            "periods": 9,
+            "topics": [
+              "Induced breeding & pond management",
+              "Micropropagation & callus culture"
+            ]
+          },
+          {
+            "level": "10.2",
+            "lesson": "Vector Control, Nanotechnology and Forensic Biology",
+            "periods": 9,
+            "topics": [
+              "Dengue & malaria integrated vector management",
+              "Bionanotechnology & DNA forensics"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "agriculture": {
+    "units": [
+      {
+        "id": "ag01",
+        "title": "Scope of Agriculture & Agro-Meteorology",
+        "periods": 20,
+        "levels": [
+          {
+            "level": "1.1",
+            "lesson": "Agricultural Evolution and Agro-Ecological Zones",
+            "periods": 10,
+            "topics": [
+              "Agro-ecological zones of Sri Lanka",
+              "Weather elements & microclimate modification"
+            ]
+          },
+          {
+            "level": "1.2",
+            "lesson": "Sustainable Farming Systems",
+            "periods": 10,
+            "topics": [
+              "Integrated farming & Chena transitions",
+              "Home gardening & climate-smart agriculture"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ag02",
+        "title": "Soil Science and Soil Conservation",
+        "periods": 32,
+        "levels": [
+          {
+            "level": "2.1",
+            "lesson": "Soil Formation, Physical and Chemical Properties",
+            "periods": 16,
+            "topics": [
+              "Soil profile & horizons",
+              "Texture, structure & porosity",
+              "Soil pH, CEC & salinity"
+            ]
+          },
+          {
+            "level": "2.2",
+            "lesson": "Soil Fertility, Water Relations and Erosion Control",
+            "periods": 16,
+            "topics": [
+              "Organic matter & soil microorganisms",
+              "Soil moisture constants",
+              "Mechanical & agronomic conservation"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ag03",
+        "title": "Plant Nutrition & Crop Production",
+        "periods": 36,
+        "levels": [
+          {
+            "level": "3.1",
+            "lesson": "Essential Plant Nutrients and Fertilizer Management",
+            "periods": 16,
+            "topics": [
+              "Macro & micronutrients",
+              "Deficiency symptoms",
+              "Inorganic vs organic fertilizers"
+            ]
+          },
+          {
+            "level": "3.2",
+            "lesson": "Agronomy of Field, Plantation & Horticultural Crops",
+            "periods": 20,
+            "topics": [
+              "Land preparation & nursery management",
+              "Rice, tea, rubber & coconut cultivation",
+              "Protected agriculture & hydroponics"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ag04",
+        "title": "Plant Breeding, Propagation & Biotechnology",
+        "periods": 26,
+        "levels": [
+          {
+            "level": "4.1",
+            "lesson": "Sexual and Vegetative Plant Propagation",
+            "periods": 14,
+            "topics": [
+              "Seed germination & dormancy",
+              "Grafting, budding & layering"
+            ]
+          },
+          {
+            "level": "4.2",
+            "lesson": "Crop Improvement and Tissue Culture",
+            "periods": 12,
+            "topics": [
+              "Hybridization & selection",
+              "Micropropagation & genetic engineering"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ag05",
+        "title": "Crop Protection (Pests, Diseases & Weeds)",
+        "periods": 28,
+        "levels": [
+          {
+            "level": "5.1",
+            "lesson": "Insect Pests, Plant Pathogens and Weeds",
+            "periods": 14,
+            "topics": [
+              "Insect life cycles & damage",
+              "Fungal, bacterial & viral plant diseases",
+              "Weed ecology & competition"
+            ]
+          },
+          {
+            "level": "5.2",
+            "lesson": "Integrated Pest Management (IPM)",
+            "periods": 14,
+            "topics": [
+              "Biological & cultural control",
+              "Safe pesticide handling & calibration"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ag06",
+        "title": "Post-Harvest Technology & Food Preservation",
+        "periods": 22,
+        "levels": [
+          {
+            "level": "6.1",
+            "lesson": "Post-Harvest Losses and Value Addition",
+            "periods": 11,
+            "topics": [
+              "Maturity indices & harvesting",
+              "Cold chain, packaging & storage"
+            ]
+          },
+          {
+            "level": "6.2",
+            "lesson": "Food Processing, Spoilage and Quality Standards",
+            "periods": 11,
+            "topics": [
+              "Dehydration, canning & fermentation",
+              "SLS, ISO & HACCP food safety"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ag07",
+        "title": "Livestock, Dairy and Poultry Production",
+        "periods": 34,
+        "levels": [
+          {
+            "level": "7.1",
+            "lesson": "Animal Breeds, Nutrition and Housing",
+            "periods": 18,
+            "topics": [
+              "Cattle, goat & poultry breeds",
+              "Ruminant vs monogastric digestion",
+              "Deep litter & free-stall housing"
+            ]
+          },
+          {
+            "level": "7.2",
+            "lesson": "Livestock Health, Breeding and Dairy Processing",
+            "periods": 16,
+            "topics": [
+              "Artificial insemination",
+              "Vaccination & biosecurity",
+              "Clean milk production & dairy products"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ag08",
+        "title": "Farm Power, Machinery & Irrigation Engineering",
+        "periods": 26,
+        "levels": [
+          {
+            "level": "8.1",
+            "lesson": "Tillage Implements, Tractors and Sprayers",
+            "periods": 13,
+            "topics": [
+              "Two-wheel & four-wheel tractors",
+              "Primary & secondary tillage equipment"
+            ]
+          },
+          {
+            "level": "8.2",
+            "lesson": "Irrigation Systems and Farm Structures",
+            "periods": 13,
+            "topics": [
+              "Drip & sprinkler irrigation design",
+              "Greenhouse & storage structures"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ag09",
+        "title": "Agricultural Economics, Marketing & Extension",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "9.1",
+            "lesson": "Farm Management, Production Economics & Credit",
+            "periods": 12,
+            "topics": [
+              "Law of diminishing returns",
+              "Farm budgeting & break-even analysis"
+            ]
+          },
+          {
+            "level": "9.2",
+            "lesson": "Agri-Marketing, Cooperatives and Rural Extension",
+            "periods": 12,
+            "topics": [
+              "Value chains & price stabilization",
+              "Extension methods & farmer organizations"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "accounting": {
+    "units": [
+      {
+        "id": "ac01",
+        "title": "Introduction to Accounting & Conceptual Framework",
+        "periods": 16,
+        "levels": [
+          {
+            "level": "1.1",
+            "lesson": "Objectives, Users and Qualitative Characteristics",
+            "periods": 8,
+            "topics": [
+              "Financial vs management accounting",
+              "LKAS / SLFRS conceptual framework"
+            ]
+          },
+          {
+            "level": "1.2",
+            "lesson": "Accounting Concepts and Conventions",
+            "periods": 8,
+            "topics": [
+              "Accrual, going concern & materiality",
+              "Prudence, consistency & historical cost"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ac02",
+        "title": "Accounting Equation & Double Entry System",
+        "periods": 20,
+        "levels": [
+          {
+            "level": "2.1",
+            "lesson": "Elements of Financial Statements & Equation",
+            "periods": 10,
+            "topics": [
+              "Assets, liabilities, equity, income & expenses",
+              "Impact of business transactions"
+            ]
+          },
+          {
+            "level": "2.2",
+            "lesson": "Rules of Debit and Credit",
+            "periods": 10,
+            "topics": [
+              "Ledger accounts & balancing",
+              "Source documents & vouchers"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ac03",
+        "title": "Prime Entry Books, Ledgers & Trial Balance",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "3.1",
+            "lesson": "Cash Book, Petty Cash & Day Books",
+            "periods": 14,
+            "topics": [
+              "Three-column cash book",
+              "Imprest petty cash system",
+              "Sales, purchases & returns journals"
+            ]
+          },
+          {
+            "level": "3.2",
+            "lesson": "General Ledger & Trial Balance Preparation",
+            "periods": 10,
+            "topics": [
+              "Posting to subsidiary & general ledgers",
+              "Extracting & verifying trial balance"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ac04",
+        "title": "Control Accounts, Bank Reconciliation & Error Correction",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "4.1",
+            "lesson": "Receivables & Payables Control Accounts",
+            "periods": 8,
+            "topics": [
+              "Debtors & creditors control accounts",
+              "Reconciliation with subsidiary schedules"
+            ]
+          },
+          {
+            "level": "4.2",
+            "lesson": "Bank Reconciliation & Suspense Account Errors",
+            "periods": 16,
+            "topics": [
+              "Adjusted cash book & bank statement",
+              "Errors disclosed & not disclosed by trial balance",
+              "Journal entries & suspense clearance"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ac05",
+        "title": "Accounting Adjustments & Inventory Valuation (LKAS 2 & 16)",
+        "periods": 28,
+        "levels": [
+          {
+            "level": "5.1",
+            "lesson": "Accruals, Prepayments, Bad Debts & Depreciation",
+            "periods": 16,
+            "topics": [
+              "Accrued expenses & unearned income",
+              "Allowance for doubtful debts",
+              "Straight-line & reducing balance depreciation, disposals"
+            ]
+          },
+          {
+            "level": "5.2",
+            "lesson": "Inventory Valuation (LKAS 2) & Property Plant Equipment (LKAS 16)",
+            "periods": 12,
+            "topics": [
+              "FIFO & weighted average cost",
+              "Lower of cost & NRV",
+              "Revaluation & impairment"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ac06",
+        "title": "Financial Statements of Sole Proprietorships",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "6.1",
+            "lesson": "Income Statement & Statement of Financial Position",
+            "periods": 14,
+            "topics": [
+              "Trading & profit/loss preparation",
+              "Drawings & capital adjustments"
+            ]
+          },
+          {
+            "level": "6.2",
+            "lesson": "Manufacturing Accounts & Incomplete Records",
+            "periods": 10,
+            "topics": [
+              "Prime cost & factory overheads",
+              "Statement of affairs & missing figures"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ac07",
+        "title": "Partnership Accounting",
+        "periods": 28,
+        "levels": [
+          {
+            "level": "7.1",
+            "lesson": "Appropriation Account & Partner Capital/Current Accounts",
+            "periods": 14,
+            "topics": [
+              "Interest on capital/drawings & salaries",
+              "Profit-sharing ratios & fixed vs fluctuating capitals"
+            ]
+          },
+          {
+            "level": "7.2",
+            "lesson": "Goodwill, Admission, Retirement & Dissolution",
+            "periods": 14,
+            "topics": [
+              "Revaluation of assets",
+              "Goodwill treatment & realisation account"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ac08",
+        "title": "Not-for-Profit Organizations",
+        "periods": 16,
+        "levels": [
+          {
+            "level": "8.1",
+            "lesson": "Receipts & Payments vs Income & Expenditure",
+            "periods": 16,
+            "topics": [
+              "Accumulated fund calculation",
+              "Subscriptions adjustment & life membership"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ac09",
+        "title": "Limited Liability Companies (SLFRS / LKAS 1)",
+        "periods": 36,
+        "levels": [
+          {
+            "level": "9.1",
+            "lesson": "Share Capital, Reserves & Dividends",
+            "periods": 14,
+            "topics": [
+              "Issue & rights issue of shares",
+              "Reserves, retained earnings & debentures"
+            ]
+          },
+          {
+            "level": "9.2",
+            "lesson": "Published Financial Statements (LKAS 1)",
+            "periods": 22,
+            "topics": [
+              "Statement of Profit or Loss & OCI",
+              "Statement of Changes in Equity & Financial Position",
+              "Notes & events after reporting period (LKAS 10)"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ac10",
+        "title": "Statement of Cash Flows (LKAS 7) & Ratio Analysis",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "10.1",
+            "lesson": "Cash Flows from Operating, Investing & Financing",
+            "periods": 14,
+            "topics": [
+              "Direct & indirect methods",
+              "Working capital & tax/dividend cash movements"
+            ]
+          },
+          {
+            "level": "10.2",
+            "lesson": "Financial Statement Interpretation & Ratios",
+            "periods": 10,
+            "topics": [
+              "Profitability, liquidity & efficiency ratios",
+              "Gearing & investor ratios"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ac11",
+        "title": "Cost & Management Accounting",
+        "periods": 28,
+        "levels": [
+          {
+            "level": "11.1",
+            "lesson": "Material, Labour and Overhead Absorption",
+            "periods": 16,
+            "topics": [
+              "EOQ & stock control levels",
+              "Remuneration & piece-rate schemes",
+              "Allocation, apportionment & OAR"
+            ]
+          },
+          {
+            "level": "11.2",
+            "lesson": "Job, Process & Marginal Costing (CVP)",
+            "periods": 12,
+            "topics": [
+              "Break-even point & margin of safety",
+              "Contribution & limiting factor decisions"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ac12",
+        "title": "Budgeting & Capital Investment Appraisal",
+        "periods": 20,
+        "levels": [
+          {
+            "level": "12.1",
+            "lesson": "Cash Budgets and Master Budgets",
+            "periods": 10,
+            "topics": [
+              "Functional budgets",
+              "Cash surplus/deficit forecasting"
+            ]
+          },
+          {
+            "level": "12.2",
+            "lesson": "Payback Period, ARR & Net Present Value (NPV)",
+            "periods": 10,
+            "topics": [
+              "Discounted cash flows",
+              "Capital budgeting decision rules"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "business_studies": {
+    "units": [
+      {
+        "id": "bs01",
+        "title": "Foundations of Business & Satisfying Needs",
+        "periods": 16,
+        "levels": [
+          {
+            "level": "1.1",
+            "lesson": "Business Concepts, Stakeholders & Classification",
+            "periods": 16,
+            "topics": [
+              "Goods & services, primary/secondary/tertiary sectors",
+              "Stakeholder objectives & social responsibility"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bs02",
+        "title": "Business Environment & Social Responsibility",
+        "periods": 20,
+        "levels": [
+          {
+            "level": "2.1",
+            "lesson": "Internal, Task and Macro Environment (PESTEL)",
+            "periods": 12,
+            "topics": [
+              "Economic, political, legal & technological forces",
+              "SWOT environmental scanning"
+            ]
+          },
+          {
+            "level": "2.2",
+            "lesson": "Business Ethics & Corporate Social Responsibility",
+            "periods": 8,
+            "topics": [
+              "Ethical governance & consumer protection",
+              "Triple bottom line & sustainability"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bs03",
+        "title": "Government Role & Legal Framework",
+        "periods": 18,
+        "levels": [
+          {
+            "level": "3.1",
+            "lesson": "Public Policy, Fiscal Support & Consumer Law",
+            "periods": 18,
+            "topics": [
+              "Central Bank & regulatory institutions",
+              "Consumer Affairs Authority, contracts & IP law"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bs04",
+        "title": "Forms of Business Organizations",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "4.1",
+            "lesson": "Private Sector Ownership Models",
+            "periods": 14,
+            "topics": [
+              "Sole traders & partnerships",
+              "Private vs public limited companies (Companies Act No. 07 of 2007)",
+              "Franchises & cooperatives"
+            ]
+          },
+          {
+            "level": "4.2",
+            "lesson": "Public Sector Enterprises & Combinations",
+            "periods": 10,
+            "topics": [
+              "State corporations & authorities",
+              "Mergers, joint ventures & multinationals"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bs05",
+        "title": "Entrepreneurship & Small and Medium Enterprises (SMEs)",
+        "periods": 20,
+        "levels": [
+          {
+            "level": "5.1",
+            "lesson": "Entrepreneurial Traits, Innovation & Business Plans",
+            "periods": 20,
+            "topics": [
+              "Identifying opportunities & risk management",
+              "Structuring an executive business plan",
+              "SME challenges & state support"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bs06",
+        "title": "Money, Banking & Financial Markets",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "6.1",
+            "lesson": "Commercial Banks, Central Bank & Financial Instruments",
+            "periods": 12,
+            "topics": [
+              "Functions of money & electronic banking",
+              "Monetary stability & leasing/factoring"
+            ]
+          },
+          {
+            "level": "6.2",
+            "lesson": "Colombo Stock Exchange (CSE) & Insurance",
+            "periods": 12,
+            "topics": [
+              "Primary & secondary capital markets, ASPI",
+              "Principles of insurance & risk transfer"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bs07",
+        "title": "International Trade & Globalization",
+        "periods": 20,
+        "levels": [
+          {
+            "level": "7.1",
+            "lesson": "Export-Import Procedures, Payment & Trade Blocs",
+            "periods": 20,
+            "topics": [
+              "Letters of credit & bills of lading",
+              "Tariffs, quotas & WTO/SAFTA",
+              "Foreign exchange & balance of trade"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bs08",
+        "title": "Management Process (Planning, Organizing, Leading, Controlling)",
+        "periods": 26,
+        "levels": [
+          {
+            "level": "8.1",
+            "lesson": "Functions & Principles of Management",
+            "periods": 14,
+            "topics": [
+              "Planning & SMART objectives",
+              "Organizational structures & delegation"
+            ]
+          },
+          {
+            "level": "8.2",
+            "lesson": "Leadership, Motivation & Control Systems",
+            "periods": 12,
+            "topics": [
+              "Maslow, Herzberg & leadership styles",
+              "Controlling standards & corrective action"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bs09",
+        "title": "Operations & Production Management",
+        "periods": 22,
+        "levels": [
+          {
+            "level": "9.1",
+            "lesson": "Production Systems, Quality & Inventory Control",
+            "periods": 22,
+            "topics": [
+              "Job, batch & flow production",
+              "Plant layout, TQM & ISO 9001",
+              "Supply chain & JIT inventory"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bs10",
+        "title": "Marketing Management",
+        "periods": 28,
+        "levels": [
+          {
+            "level": "10.1",
+            "lesson": "STP Strategy, Market Research & Buyer Behaviour",
+            "periods": 12,
+            "topics": [
+              "Segmentation, targeting & positioning",
+              "Product life cycle & branding"
+            ]
+          },
+          {
+            "level": "10.2",
+            "lesson": "Marketing Mix (4Ps / 7Ps) & Digital Marketing",
+            "periods": 16,
+            "topics": [
+              "Product, Price, Place & Promotion",
+              "E-commerce & service marketing mix"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bs11",
+        "title": "Human Resource Management (HRM)",
+        "periods": 22,
+        "levels": [
+          {
+            "level": "11.1",
+            "lesson": "HR Planning, Recruitment, Training & Performance",
+            "periods": 22,
+            "topics": [
+              "Job analysis & selection",
+              "Training & development",
+              "Compensation, EPF/ETF & industrial relations"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bs12",
+        "title": "Financial Management & Business Information Systems",
+        "periods": 20,
+        "levels": [
+          {
+            "level": "12.1",
+            "lesson": "Capital Structure, Working Capital & MIS",
+            "periods": 20,
+            "topics": [
+              "Equity vs debt financing",
+              "MIS, ERP & cybersecurity in business"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "economics": {
+    "units": [
+      {
+        "id": "ec01",
+        "title": "Basic Economic Concepts & Systems",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "1.1",
+            "lesson": "Scarcity, Choice, Opportunity Cost & PPC",
+            "periods": 14,
+            "topics": [
+              "Economic resources & factor rewards",
+              "Production Possibility Curve shifts & efficiency"
+            ]
+          },
+          {
+            "level": "1.2",
+            "lesson": "Economic Systems & Resource Allocation",
+            "periods": 10,
+            "topics": [
+              "Market, command & mixed economies",
+              "Role of price mechanism"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ec02",
+        "title": "Demand, Supply & Elasticity",
+        "periods": 30,
+        "levels": [
+          {
+            "level": "2.1",
+            "lesson": "Law of Demand, Supply & Determinants",
+            "periods": 14,
+            "topics": [
+              "Movements vs shifts of demand & supply",
+              "Consumer preferences & producer expectations"
+            ]
+          },
+          {
+            "level": "2.2",
+            "lesson": "Price, Income & Cross Elasticity of Demand/Supply",
+            "periods": 16,
+            "topics": [
+              "PED, YED, XED & PES calculations",
+              "Elasticity & total revenue / tax incidence"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ec03",
+        "title": "Market Equilibrium & Government Intervention",
+        "periods": 26,
+        "levels": [
+          {
+            "level": "3.1",
+            "lesson": "Equilibrium, Consumer/Producer Surplus & Deadweight Loss",
+            "periods": 12,
+            "topics": [
+              "Market clearing & disequilibrium",
+              "Welfare maximization & efficiency"
+            ]
+          },
+          {
+            "level": "3.2",
+            "lesson": "Price Controls, Taxes, Subsidies & Market Failures",
+            "periods": 14,
+            "topics": [
+              "Price ceilings & price floors",
+              "Specific taxes, subsidies & externalities / public goods"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ec04",
+        "title": "Production, Costs & Market Structures",
+        "periods": 32,
+        "levels": [
+          {
+            "level": "4.1",
+            "lesson": "Short-Run & Long-Run Production and Cost Curves",
+            "periods": 16,
+            "topics": [
+              "Law of diminishing marginal returns",
+              "TFC, TVC, ATC, MC & economies of scale"
+            ]
+          },
+          {
+            "level": "4.2",
+            "lesson": "Perfect Competition, Monopoly & Imperfect Competition",
+            "periods": 16,
+            "topics": [
+              "MR = MC profit maximization",
+              "Monopolistic competition & oligopoly kinked demand"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ec05",
+        "title": "Macroeconomic Objectives & National Income Accounting",
+        "periods": 28,
+        "levels": [
+          {
+            "level": "5.1",
+            "lesson": "Circular Flow & GDP / GNI Measurement",
+            "periods": 16,
+            "topics": [
+              "Output, income & expenditure approaches",
+              "Nominal vs real GDP, GDP deflator & limitations"
+            ]
+          },
+          {
+            "level": "5.2",
+            "lesson": "Aggregate Demand, Aggregate Supply & Multiplier",
+            "periods": 12,
+            "topics": [
+              "Consumption, savings & investment functions",
+              "Keynesian multiplier & inflationary/deflationary gaps"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ec06",
+        "title": "Money, Banking & Monetary Policy",
+        "periods": 26,
+        "levels": [
+          {
+            "level": "6.1",
+            "lesson": "Money Supply, Credit Creation & Financial System",
+            "periods": 14,
+            "topics": [
+              "M1, M2, M2b monetary aggregates",
+              "Credit multiplier & Central Bank tools"
+            ]
+          },
+          {
+            "level": "6.2",
+            "lesson": "Inflation, Interest Rates & Monetary Policy",
+            "periods": 12,
+            "topics": [
+              "Demand-pull vs cost-push inflation",
+              "Policy interest rates, OMO & SRR"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ec07",
+        "title": "Public Finance & Fiscal Policy",
+        "periods": 22,
+        "levels": [
+          {
+            "level": "7.1",
+            "lesson": "Government Revenue, Expenditure & Budget Deficits",
+            "periods": 12,
+            "topics": [
+              "Direct vs indirect taxation & progressivity",
+              "Recurrent vs capital expenditure"
+            ]
+          },
+          {
+            "level": "7.2",
+            "lesson": "Public Debt & Fiscal Sustainability",
+            "periods": 10,
+            "topics": [
+              "Domestic & foreign debt dynamics",
+              "Primary balance & fiscal stabilization"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ec08",
+        "title": "International Trade, Exchange Rates & Balance of Payments",
+        "periods": 28,
+        "levels": [
+          {
+            "level": "8.1",
+            "lesson": "Comparative Advantage, Protectionism & Terms of Trade",
+            "periods": 14,
+            "topics": [
+              "Absolute & comparative advantage",
+              "Tariffs, quotas & trade liberalization"
+            ]
+          },
+          {
+            "level": "8.2",
+            "lesson": "Balance of Payments (BOP) & Exchange Rate Regimes",
+            "periods": 14,
+            "topics": [
+              "Current, capital & financial accounts",
+              "Floating, fixed & managed float exchange rates"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ec09",
+        "title": "Economic Growth, Development & Human Capital",
+        "periods": 20,
+        "levels": [
+          {
+            "level": "9.1",
+            "lesson": "Growth vs Development, Poverty & Inequality Indicators",
+            "periods": 20,
+            "topics": [
+              "HDI, Gini coefficient & Lorenz curve",
+              "Sustainable Development Goals (SDGs)"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ec10",
+        "title": "Recent Economic Trends & Policy of Sri Lanka",
+        "periods": 18,
+        "levels": [
+          {
+            "level": "10.1",
+            "lesson": "Sectoral Structure, Labour Market & Macroeconomic Reforms",
+            "periods": 18,
+            "topics": [
+              "Agriculture, industry & services share of GDP",
+              "Youth unemployment, remittances & structural reforms"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "engineering_tech": {
+    "units": [
+      {
+        "id": "et01",
+        "title": "Engineering Drawing & Computer-Aided Design (CAD)",
+        "periods": 30,
+        "levels": [
+          {
+            "level": "1.1",
+            "lesson": "Orthographic, Isometric & Sectional Projections",
+            "periods": 18,
+            "topics": [
+              "First & third angle projection",
+              "Sectional views, dimensioning & tolerances"
+            ]
+          },
+          {
+            "level": "1.2",
+            "lesson": "2D & 3D CAD Modelling",
+            "periods": 12,
+            "topics": [
+              "CAD layers, constraints & assembly drawings",
+              "Plot scale & engineering blueprints"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "et02",
+        "title": "Engineering Materials & Testing",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "2.1",
+            "lesson": "Ferrous, Non-Ferrous Metals, Polymers & Composites",
+            "periods": 14,
+            "topics": [
+              "Stress-strain curves & heat treatment",
+              "Timber, concrete & ceramic properties"
+            ]
+          },
+          {
+            "level": "2.2",
+            "lesson": "Destructive & Non-Destructive Material Testing",
+            "periods": 10,
+            "topics": [
+              "Tensile, hardness & impact tests",
+              "Concrete slump & cube crushing tests"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "et03",
+        "title": "Manufacturing Processes & Workshop Technology",
+        "periods": 34,
+        "levels": [
+          {
+            "level": "3.1",
+            "lesson": "Metrology, Fitting, Welding & Sheet Metal",
+            "periods": 18,
+            "topics": [
+              "Vernier, micrometer & dial gauge",
+              "Arc, MIG/TIG welding & brazing"
+            ]
+          },
+          {
+            "level": "3.2",
+            "lesson": "Machining Operations (Lathe, Milling & CNC)",
+            "periods": 16,
+            "topics": [
+              "Turning, drilling & grinding",
+              "Introduction to CNC & additive manufacturing"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "et04",
+        "title": "Civil Construction, Surveying & Levelling",
+        "periods": 32,
+        "levels": [
+          {
+            "level": "4.1",
+            "lesson": "Building Materials, Foundations & Structural Elements",
+            "periods": 18,
+            "topics": [
+              "Masonry, reinforced concrete & formwork",
+              "Roofing, plumbing & estimation (BOQ)"
+            ]
+          },
+          {
+            "level": "4.2",
+            "lesson": "Chain Surveying, Dumpy Level & Total Station",
+            "periods": 14,
+            "topics": [
+              "Height of collimation & rise/fall",
+              "Contour mapping & setting out"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "et05",
+        "title": "Applied Mechanics & Strength of Structures",
+        "periods": 26,
+        "levels": [
+          {
+            "level": "5.1",
+            "lesson": "Force Systems, Beams & Trusses",
+            "periods": 14,
+            "topics": [
+              "Moments, couples & reactions",
+              "Shear force & bending moment diagrams"
+            ]
+          },
+          {
+            "level": "5.2",
+            "lesson": "Direct Stress, Shear Stress & Factor of Safety",
+            "periods": 12,
+            "topics": [
+              "Pin-jointed trusses",
+              "Power transmission via belts & gears"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "et06",
+        "title": "Fluid Mechanics & Hydraulic Machines",
+        "periods": 22,
+        "levels": [
+          {
+            "level": "6.1",
+            "lesson": "Fluid Statics, Bernoulli Principle & Pipe Flow",
+            "periods": 12,
+            "topics": [
+              "Manometers & hydrostatic force",
+              "Continuity & energy equation"
+            ]
+          },
+          {
+            "level": "6.2",
+            "lesson": "Pumps, Turbines & Hydraulic Actuators",
+            "periods": 10,
+            "topics": [
+              "Centrifugal pumps & cavitation",
+              "Hydraulic jacks & pneumatic circuits"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "et07",
+        "title": "Electrical Engineering, Power & Machines",
+        "periods": 34,
+        "levels": [
+          {
+            "level": "7.1",
+            "lesson": "DC/AC Circuits, Three-Phase Power & Wiring",
+            "periods": 18,
+            "topics": [
+              "Single-phase & 3-phase star/delta",
+              "Domestic wiring, MCB, RCCB & earthing"
+            ]
+          },
+          {
+            "level": "7.2",
+            "lesson": "Transformers, Motors & Renewable Power",
+            "periods": 16,
+            "topics": [
+              "Single-phase transformers",
+              "DC & AC induction motors, solar PV systems"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "et08",
+        "title": "Electronics, Instrumentation & Automation",
+        "periods": 28,
+        "levels": [
+          {
+            "level": "8.1",
+            "lesson": "Semiconductors, Power Supplies & Op-Amps",
+            "periods": 14,
+            "topics": [
+              "Rectifiers, voltage regulators & BJT/MOSFET",
+              "Inverting & non-inverting amplifiers"
+            ]
+          },
+          {
+            "level": "8.2",
+            "lesson": "Digital Logic, Sensors & Microcontrollers",
+            "periods": 14,
+            "topics": [
+              "Logic gates, flip-flops & counters",
+              "PLC & Arduino/microcontroller interfacing"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "et09",
+        "title": "Automobile & Thermal Engineering Systems",
+        "periods": 26,
+        "levels": [
+          {
+            "level": "9.1",
+            "lesson": "Internal Combustion Engines & Hybrid Vehicles",
+            "periods": 16,
+            "topics": [
+              "4-stroke SI & CI cycles",
+              "Fuel injection, cooling & lubrication",
+              "EV & hybrid powertrains"
+            ]
+          },
+          {
+            "level": "9.2",
+            "lesson": "Transmission, Braking & Refrigeration Cycles",
+            "periods": 10,
+            "topics": [
+              "Clutch, gearbox, ABS & suspension",
+              "Vapour compression refrigeration & AC"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "et10",
+        "title": "Industrial Safety, Quality & Project Management",
+        "periods": 18,
+        "levels": [
+          {
+            "level": "10.1",
+            "lesson": "Occupational Health, 5S & Project Scheduling",
+            "periods": 18,
+            "topics": [
+              "PPE, hazard mitigation & fire safety",
+              "Gantt charts, CPM & cost estimation"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "biosystems_tech": {
+    "units": [
+      {
+        "id": "bt01",
+        "title": "Principles of Biosystems & Ecological Engineering",
+        "periods": 22,
+        "levels": [
+          {
+            "level": "1.1",
+            "lesson": "Biosystems Scope, Cycles & Sustainable Design",
+            "periods": 22,
+            "topics": [
+              "Natural vs managed biosystems",
+              "Resource efficiency & circular bioeconomy"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bt02",
+        "title": "Soil, Water Conservation & Watershed Engineering",
+        "periods": 30,
+        "levels": [
+          {
+            "level": "2.1",
+            "lesson": "Soil Physical Characterization & Hydrology",
+            "periods": 16,
+            "topics": [
+              "Bulk density, infiltration & water holding capacity",
+              "Rainfall-runoff estimation"
+            ]
+          },
+          {
+            "level": "2.2",
+            "lesson": "Soil Conservation Structures & Drainage",
+            "periods": 14,
+            "topics": [
+              "Contour bunds, terraces & gabions",
+              "Surface & subsurface drainage"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bt03",
+        "title": "Surveying, Levelling & GIS Mapping for Biosystems",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "3.1",
+            "lesson": "Land Surveying, Contouring & GPS/GIS",
+            "periods": 24,
+            "topics": [
+              "Tape, compass & dumpy level surveying",
+              "Area calculation & digital land-use mapping"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bt04",
+        "title": "Protected Agriculture, Irrigation & Hydroponics",
+        "periods": 32,
+        "levels": [
+          {
+            "level": "4.1",
+            "lesson": "Greenhouse Structures & Microclimate Control",
+            "periods": 16,
+            "topics": [
+              "Polytunnels, shade nets & fertigation",
+              "NFT, DFT & aeroponics systems"
+            ]
+          },
+          {
+            "level": "4.2",
+            "lesson": "Pressurized Irrigation Design",
+            "periods": 16,
+            "topics": [
+              "Crop water requirement & ET0",
+              "Drip & sprinkler hydraulics, pump sizing"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bt05",
+        "title": "Post-Harvest Engineering & Food Processing Technology",
+        "periods": 32,
+        "levels": [
+          {
+            "level": "5.1",
+            "lesson": "Thermal Processing, Drying & Cold Storage",
+            "periods": 16,
+            "topics": [
+              "Solar & mechanical dryers, psychrometry",
+              "Pasteurization, sterilization & cold chain"
+            ]
+          },
+          {
+            "level": "5.2",
+            "lesson": "Value-Added Food Engineering & Packaging",
+            "periods": 16,
+            "topics": [
+              "Modified atmosphere packaging (MAP)",
+              "Extrusion, milling & dairy technology"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bt06",
+        "title": "Animal Biosystems & Precision Livestock Farming",
+        "periods": 26,
+        "levels": [
+          {
+            "level": "6.1",
+            "lesson": "Livestock Housing, Ventilation & Automated Feeding",
+            "periods": 26,
+            "topics": [
+              "Microclimate stress management",
+              "Milking machines & hatcheries",
+              "Effluent management"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bt07",
+        "title": "Bio-Energy, Biogas & Agricultural Waste Management",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "7.1",
+            "lesson": "Biogas Digesters, Biodiesel & Composting",
+            "periods": 24,
+            "topics": [
+              "Anaerobic digestion kinetics",
+              "Bioethanol, biomass gasification & vermicomposting"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bt08",
+        "title": "Biosystem Instrumentation, Sensors & Automation",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "8.1",
+            "lesson": "Soil Moisture, pH, EC Sensors & IoT Control",
+            "periods": 24,
+            "topics": [
+              "Data logging & automated fertigation",
+              "Drone imaging & precision agriculture"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bt09",
+        "title": "Aquaculture & Fisheries Engineering",
+        "periods": 22,
+        "levels": [
+          {
+            "level": "9.1",
+            "lesson": "Pond Design, Water Quality & RAS",
+            "periods": 22,
+            "topics": [
+              "Dissolved oxygen, ammonia & aeration",
+              "Recirculating aquaculture systems & fish preservation"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bt10",
+        "title": "Quality Assurance, Food Safety & Agribusiness",
+        "periods": 20,
+        "levels": [
+          {
+            "level": "10.1",
+            "lesson": "HACCP, ISO 22000 & Agribusiness Project Design",
+            "periods": 20,
+            "topics": [
+              "GAP, GMP & traceability",
+              "Feasibility studies & enterprise economics"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "science_for_tech": {
+    "units": [
+      {
+        "id": "st01",
+        "title": "Measurement, Vectors & Engineering Mechanics",
+        "periods": 28,
+        "levels": [
+          {
+            "level": "1.1",
+            "lesson": "SI Units, Errors & Measuring Instruments",
+            "periods": 12,
+            "topics": [
+              "Dimensional analysis & uncertainty",
+              "Vernier caliper & micrometer screw gauge"
+            ]
+          },
+          {
+            "level": "1.2",
+            "lesson": "Kinematics, Newton's Laws, Work, Energy & Power",
+            "periods": 16,
+            "topics": [
+              "Forces, moments & equilibrium",
+              "Efficiency, friction & rotational torque"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "st02",
+        "title": "Electricity, Magnetism & Basic Electronics",
+        "periods": 30,
+        "levels": [
+          {
+            "level": "2.1",
+            "lesson": "DC Circuits, Ohm's Law & Electrical Power",
+            "periods": 14,
+            "topics": [
+              "Series-parallel networks & Kirchhoff's laws",
+              "Domestic supply, energy tariff & safety"
+            ]
+          },
+          {
+            "level": "2.2",
+            "lesson": "Electromagnetism, Diodes, Transistors & Sensors",
+            "periods": 16,
+            "topics": [
+              "Electromagnetic induction & transformers",
+              "Rectifiers, relays & transducer circuits"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "st03",
+        "title": "Waves, Optics & Thermal Physics for Technology",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "3.1",
+            "lesson": "Heat Transfer, Thermodynamics & Fluid Pressure",
+            "periods": 12,
+            "topics": [
+              "Specific heat, latent heat & conduction/convection",
+              "Pascal's principle & buoyancy"
+            ]
+          },
+          {
+            "level": "3.2",
+            "lesson": "Optics, Lasers & Acoustic Waves",
+            "periods": 12,
+            "topics": [
+              "Lenses, optical fibres & ultrasound"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "st04",
+        "title": "Atomic Structure, Bonding & Materials Chemistry",
+        "periods": 26,
+        "levels": [
+          {
+            "level": "4.1",
+            "lesson": "Stoichiometry, Solutions & Chemical Bonding",
+            "periods": 14,
+            "topics": [
+              "Mole concept & molarity",
+              "Ionic, covalent & metallic lattices"
+            ]
+          },
+          {
+            "level": "4.2",
+            "lesson": "Acids, Bases, Buffers & Titrimetry",
+            "periods": 12,
+            "topics": [
+              "pH scale & indicators",
+              "Water hardness & chemical testing"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "st05",
+        "title": "Electrochemistry, Corrosion & Polymer Chemistry",
+        "periods": 26,
+        "levels": [
+          {
+            "level": "5.1",
+            "lesson": "Galvanic Cells, Electrolysis & Corrosion Prevention",
+            "periods": 14,
+            "topics": [
+              "Batteries & fuel cells",
+              "Electroplating & cathodic protection"
+            ]
+          },
+          {
+            "level": "5.2",
+            "lesson": "Hydrocarbons, Polymers & Industrial Materials",
+            "periods": 12,
+            "topics": [
+              "Thermoplastics, thermosets & natural rubber",
+              "Adhesives, paints & cement chemistry"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "st06",
+        "title": "Biochemistry & Food Chemistry",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "6.1",
+            "lesson": "Biomolecules, Enzymes & Metabolic Pathways",
+            "periods": 12,
+            "topics": [
+              "Carbohydrates, proteins & lipids",
+              "Enzyme catalysis & factors"
+            ]
+          },
+          {
+            "level": "6.2",
+            "lesson": "Food Additives, Nutrition & Chemical Analysis",
+            "periods": 12,
+            "topics": [
+              "Preservatives, antioxidants & browning",
+              "Moisture, ash & protein assays"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "st07",
+        "title": "Cell Biology, Genetics & Industrial Microbiology",
+        "periods": 26,
+        "levels": [
+          {
+            "level": "7.1",
+            "lesson": "Cell Organelles, Biotechnology & PCR",
+            "periods": 13,
+            "topics": [
+              "DNA structure & protein synthesis",
+              "Tissue culture & genetic modification"
+            ]
+          },
+          {
+            "level": "7.2",
+            "lesson": "Microbial Growth, Sterilization & Bioreactors",
+            "periods": 13,
+            "topics": [
+              "Fermentation technology",
+              "Food & water microbiological testing"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "st08",
+        "title": "Environmental Science & Pollution Control",
+        "periods": 22,
+        "levels": [
+          {
+            "level": "8.1",
+            "lesson": "Water Quality, Air Pollution & Waste Treatment",
+            "periods": 22,
+            "topics": [
+              "BOD, COD & heavy metal toxicity",
+              "Solid waste & industrial effluent remediation",
+              "EIA & green chemistry"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "st09",
+        "title": "Applied Mathematics for Technology",
+        "periods": 30,
+        "levels": [
+          {
+            "level": "9.1",
+            "lesson": "Algebra, Trigonometry & Coordinate Geometry",
+            "periods": 16,
+            "topics": [
+              "Quadratic equations, logs & indices",
+              "Mensuration & trigonometric surveying formulas"
+            ]
+          },
+          {
+            "level": "9.2",
+            "lesson": "Introductory Calculus & Rate Problems",
+            "periods": 14,
+            "topics": [
+              "Differentiation & optimization",
+              "Definite integration for areas & volumes"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "st10",
+        "title": "Statistics, Experimental Design & Computing",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "10.1",
+            "lesson": "Descriptive Statistics, Probability & Regression",
+            "periods": 14,
+            "topics": [
+              "Mean, standard deviation & normal distribution",
+              "Quality control charts & linear regression"
+            ]
+          },
+          {
+            "level": "10.2",
+            "lesson": "Spreadsheets, Data Logging & Scientific Computing",
+            "periods": 10,
+            "topics": [
+              "Experimental data analysis & graphing",
+              "Algorithmic calculations"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "ict": {
+    "units": [
+      {
+        "id": "it01",
+        "title": "Concept of ICT & Information Systems",
+        "periods": 14,
+        "levels": [
+          {
+            "level": "1.1",
+            "lesson": "Data, Information & Information Processing Cycle",
+            "periods": 7,
+            "topics": [
+              "Characteristics of quality information",
+              "Data life cycle & value of information"
+            ]
+          },
+          {
+            "level": "1.2",
+            "lesson": "ICT Applications Across Society & E-Governance",
+            "periods": 7,
+            "topics": [
+              "Education, health, business & smart systems",
+              "Digital divide & ICT infrastructure"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "it02",
+        "title": "Evolution & Computer System Architecture",
+        "periods": 20,
+        "levels": [
+          {
+            "level": "2.1",
+            "lesson": "Generations, Von Neumann Architecture & Memory",
+            "periods": 12,
+            "topics": [
+              "CPU (ALU, CU, Registers) & Fetch-Execute cycle",
+              "Cache, RAM, ROM & secondary storage"
+            ]
+          },
+          {
+            "level": "2.2",
+            "lesson": "I/O Ports, Buses & System Performance",
+            "periods": 8,
+            "topics": [
+              "Data, address & control buses",
+              "Clock speed, cores & bus width"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "it03",
+        "title": "Number Systems & Data Representation",
+        "periods": 22,
+        "levels": [
+          {
+            "level": "3.1",
+            "lesson": "Binary, Octal, Hexadecimal & Signed Arithmetic",
+            "periods": 14,
+            "topics": [
+              "Radix conversions & BCD",
+              "Sign-magnitude, 1's & 2's complement arithmetic"
+            ]
+          },
+          {
+            "level": "3.2",
+            "lesson": "Character Encoding (ASCII, Unicode) & Multimedia",
+            "periods": 8,
+            "topics": [
+              "UTF-8/UTF-16 representation",
+              "Bitmaps, vector graphics, audio sampling"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "it04",
+        "title": "Logic Gates, Boolean Algebra & Digital Circuits",
+        "periods": 26,
+        "levels": [
+          {
+            "level": "4.1",
+            "lesson": "Basic/Universal Logic Gates & Boolean Laws",
+            "periods": 14,
+            "topics": [
+              "Truth tables, NAND/NOR universality",
+              "De Morgan's laws & SOP/POS forms"
+            ]
+          },
+          {
+            "level": "4.2",
+            "lesson": "Karnaugh Maps (K-Maps) & Combinational Circuits",
+            "periods": 12,
+            "topics": [
+              "2, 3 & 4-variable K-Map simplification",
+              "Half-adder, full-adder & flip-flops"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "it05",
+        "title": "Operating Systems & Process Management",
+        "periods": 20,
+        "levels": [
+          {
+            "level": "5.1",
+            "lesson": "OS Types, Process States & Scheduling",
+            "periods": 10,
+            "topics": [
+              "Batch, real-time & multi-user OS",
+              "Process states, PCB & CPU scheduling"
+            ]
+          },
+          {
+            "level": "5.2",
+            "lesson": "Memory Management, Paging & File Systems",
+            "periods": 10,
+            "topics": [
+              "Virtual memory, paging & swapping",
+              "FAT, NTFS, ext4 & directory structures"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "it06",
+        "title": "Data Communication & Computer Networking",
+        "periods": 30,
+        "levels": [
+          {
+            "level": "6.1",
+            "lesson": "Transmission Media, Multiplexing & OSI/TCP-IP",
+            "periods": 14,
+            "topics": [
+              "Guided & unguided media, modulation",
+              "7-layer OSI & 4-layer TCP/IP models"
+            ]
+          },
+          {
+            "level": "6.2",
+            "lesson": "IPv4 Subnetting, Routing, DNS & Network Security",
+            "periods": 16,
+            "topics": [
+              "IP classes, CIDR subnetting & NAT",
+              "Switches, routers, DHCP, HTTP & firewalls"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "it07",
+        "title": "Systems Analysis and Design (SDLC)",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "7.1",
+            "lesson": "SDLC Models & Feasibility Study",
+            "periods": 12,
+            "topics": [
+              "Waterfall, Iterative, Agile & Prototyping",
+              "DFD (Level 0, 1) & context diagrams"
+            ]
+          },
+          {
+            "level": "7.2",
+            "lesson": "System Implementation, Testing & Maintenance",
+            "periods": 12,
+            "topics": [
+              "Unit, integration & acceptance testing",
+              "Direct, parallel, pilot & phased changeover"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "it08",
+        "title": "Database Management Systems (DBMS & SQL)",
+        "periods": 32,
+        "levels": [
+          {
+            "level": "8.1",
+            "lesson": "ER/EER Modelling & Normalization (1NF–3NF)",
+            "periods": 16,
+            "topics": [
+              "Entities, cardinalities & keys",
+              "Eliminating partial & transitive dependencies"
+            ]
+          },
+          {
+            "level": "8.2",
+            "lesson": "Relational Algebra & SQL (DDL & DML)",
+            "periods": 16,
+            "topics": [
+              "CREATE, ALTER, INSERT, UPDATE, DELETE",
+              "SELECT, JOIN, GROUP BY, HAVING & subqueries"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "it09",
+        "title": "Programming Concepts & Python Algorithms",
+        "periods": 42,
+        "levels": [
+          {
+            "level": "9.1",
+            "lesson": "Flowcharts, Pseudocode & Control Structures",
+            "periods": 16,
+            "topics": [
+              "Sequence, selection & iteration",
+              "Trace tables & complexity"
+            ]
+          },
+          {
+            "level": "9.2",
+            "lesson": "Python Data Structures, Functions & File Handling",
+            "periods": 26,
+            "topics": [
+              "Lists, tuples, dictionaries & sets",
+              "Recursion, searching & sorting algorithms, CSV/file I/O"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "it10",
+        "title": "Web Development (HTML, CSS, PHP & MySQL)",
+        "periods": 30,
+        "levels": [
+          {
+            "level": "10.1",
+            "lesson": "Semantic HTML5 & CSS Styling",
+            "periods": 14,
+            "topics": [
+              "Forms, tables, multimedia & semantic tags",
+              "Box model, selectors & responsive CSS"
+            ]
+          },
+          {
+            "level": "10.2",
+            "lesson": "Server-Side PHP & MySQL Database Integration",
+            "periods": 16,
+            "topics": [
+              "GET/POST form handling & sessions",
+              "CRUD operations with MySQLi / PDO"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "it11",
+        "title": "Internet of Things (IoT) & Embedded Systems",
+        "periods": 16,
+        "levels": [
+          {
+            "level": "11.1",
+            "lesson": "Microcontrollers, Sensors, Actuators & IoT Protocols",
+            "periods": 16,
+            "topics": [
+              "Arduino / ESP prototyping",
+              "MQTT, smart automation & edge sensing"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "it12",
+        "title": "ICT in Business, Ethics, Cyber Law & E-Commerce",
+        "periods": 14,
+        "levels": [
+          {
+            "level": "12.1",
+            "lesson": "E-Commerce Models, Intellectual Property & Cyber Security",
+            "periods": 14,
+            "topics": [
+              "B2B, B2C, C2C & digital payments",
+              "Computer Crimes Act, plagiarism & privacy"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "political_science": {
+    "units": [
+      {
+        "id": "ps01",
+        "title": "Nature, Scope & Approaches to Political Science",
+        "periods": 22,
+        "levels": [
+          {
+            "level": "1.1",
+            "lesson": "Politics, Power, Authority & Legitimacy",
+            "periods": 12,
+            "topics": [
+              "Traditional vs behavioural approaches",
+              "Relation to law, economics & sociology"
+            ]
+          },
+          {
+            "level": "1.2",
+            "lesson": "Classical & Modern Political Thinkers",
+            "periods": 10,
+            "topics": [
+              "Plato, Aristotle, Machiavelli & Hobbes/Locke/Rousseau",
+              "Social contract theory"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ps02",
+        "title": "The State, Sovereignty & Nation-State",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "2.1",
+            "lesson": "Elements of State & Theories of Sovereignty",
+            "periods": 24,
+            "topics": [
+              "Population, territory, government & sovereignty",
+              "Austin's monistic vs pluralistic sovereignty"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ps03",
+        "title": "Political Ideologies",
+        "periods": 28,
+        "levels": [
+          {
+            "level": "3.1",
+            "lesson": "Liberalism, Socialism, Marxism & Conservatism",
+            "periods": 16,
+            "topics": [
+              "Classical vs modern liberalism",
+              "Scientific socialism & welfare state"
+            ]
+          },
+          {
+            "level": "3.2",
+            "lesson": "Nationalism, Fascism, Feminism & Green Politics",
+            "periods": 12,
+            "topics": [
+              "Civic vs ethnic nationalism",
+              "Contemporary ecological & rights movements"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ps04",
+        "title": "Constitutions, Democracy & Forms of Government",
+        "periods": 30,
+        "levels": [
+          {
+            "level": "4.1",
+            "lesson": "Separation of Powers & Rule of Law",
+            "periods": 15,
+            "topics": [
+              "Written vs unwritten & rigid vs flexible constitutions",
+              "Legislature, executive & independent judiciary"
+            ]
+          },
+          {
+            "level": "4.2",
+            "lesson": "Unitary vs Federal & Parliamentary vs Presidential Systems",
+            "periods": 15,
+            "topics": [
+              "UK, USA & Sri Lankan comparative models",
+              "Devolution & checks and balances"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ps05",
+        "title": "Political Parties, Electoral Systems & Public Opinion",
+        "periods": 26,
+        "levels": [
+          {
+            "level": "5.1",
+            "lesson": "Party Systems, Pressure Groups & Civil Society",
+            "periods": 14,
+            "topics": [
+              "Single, two & multi-party systems",
+              "Interest groups & mass media"
+            ]
+          },
+          {
+            "level": "5.2",
+            "lesson": "First-Past-the-Post vs Proportional Representation",
+            "periods": 12,
+            "topics": [
+              "Sri Lankan PR preferential vote system",
+              "Election Commission & franchise"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ps06",
+        "title": "Sri Lankan Constitutional Development",
+        "periods": 36,
+        "levels": [
+          {
+            "level": "6.1",
+            "lesson": "Colonial Reforms (Colebrooke-Cameron to Soulbury 1947)",
+            "periods": 16,
+            "topics": [
+              "Donoughmore universal franchise (1931)",
+              "Soulbury Constitution & Westminster model"
+            ]
+          },
+          {
+            "level": "6.2",
+            "lesson": "1972 & 1978 Republican Constitutions & Amendments",
+            "periods": 20,
+            "topics": [
+              "Executive Presidency & 13th Amendment Provincial Councils",
+              "17th, 19th, 20th & 21st Amendments"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ps07",
+        "title": "Public Administration, Governance & Local Government",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "7.1",
+            "lesson": "Public Policy Cycle, Bureaucracy & Decentralization",
+            "periods": 24,
+            "topics": [
+              "Municipal, Urban & Pradeshiya Sabha",
+              "Public accountability, RTI & e-governance"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ps08",
+        "title": "International Relations & Global Politics",
+        "periods": 30,
+        "levels": [
+          {
+            "level": "8.1",
+            "lesson": "Realism, Liberalism, Foreign Policy & Diplomacy",
+            "periods": 15,
+            "topics": [
+              "Non-Aligned Movement (NAM) & Sri Lanka's foreign policy",
+              "Geopolitics of the Indian Ocean"
+            ]
+          },
+          {
+            "level": "8.2",
+            "lesson": "United Nations, Regional Blocs & Human Rights",
+            "periods": 15,
+            "topics": [
+              "UN Security Council, ICJ & SAARC/ASEAN",
+              "UDHR & international humanitarian law"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "logic": {
+    "units": [
+      {
+        "id": "lg01",
+        "title": "Nature, Scope & Basic Concepts of Logic",
+        "periods": 20,
+        "levels": [
+          {
+            "level": "1.1",
+            "lesson": "Propositions, Arguments, Validity & Soundness",
+            "periods": 20,
+            "topics": [
+              "Premises vs conclusions",
+              "Deductive validity vs inductive strength",
+              "Truth vs validity"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lg02",
+        "title": "Language, Terms, Definition & Classification",
+        "periods": 22,
+        "levels": [
+          {
+            "level": "2.1",
+            "lesson": "Functions of Language & Connotation/Denotation",
+            "periods": 11,
+            "topics": [
+              "Informative, expressive & directive uses",
+              "Intension & extension of terms"
+            ]
+          },
+          {
+            "level": "2.2",
+            "lesson": "Aristotelian & Modern Rules of Definition and Division",
+            "periods": 11,
+            "topics": [
+              "Stipulative, lexical & persuasive definitions",
+              "Logical division & Tree of Porphyry"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lg03",
+        "title": "Categorical Propositions & Immediate Inferences",
+        "periods": 28,
+        "levels": [
+          {
+            "level": "3.1",
+            "lesson": "A, E, I, O Propositions & Traditional Square of Opposition",
+            "periods": 14,
+            "topics": [
+              "Quality, quantity & distribution of terms",
+              "Contradictory, contrary, subcontrary & subalternation"
+            ]
+          },
+          {
+            "level": "3.2",
+            "lesson": "Conversion, Obversion, Contraposition & Venn Diagrams",
+            "periods": 14,
+            "topics": [
+              "Boolean interpretation & existential import",
+              "Testing validity via two-circle Venn diagrams"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lg04",
+        "title": "Categorical Syllogisms",
+        "periods": 30,
+        "levels": [
+          {
+            "level": "4.1",
+            "lesson": "Standard Form, Moods, Figures & Rules of Validity",
+            "periods": 16,
+            "topics": [
+              "Major, minor & middle terms",
+              "Six rules & syllogistic fallacies"
+            ]
+          },
+          {
+            "level": "4.2",
+            "lesson": "Venn Testing, Enthymemes & Sorites",
+            "periods": 14,
+            "topics": [
+              "Three-circle Venn diagrams",
+              "Translating ordinary language into standard syllogisms"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lg05",
+        "title": "Symbolic / Propositional Logic & Truth Tables",
+        "periods": 34,
+        "levels": [
+          {
+            "level": "5.1",
+            "lesson": "Logical Connectives, Translation & Truth Functions",
+            "periods": 16,
+            "topics": [
+              "Negation, conjunction, disjunction, conditional & biconditional",
+              "Tautology, contradiction & contingency"
+            ]
+          },
+          {
+            "level": "5.2",
+            "lesson": "Truth-Table Testing & Natural Deduction Proofs",
+            "periods": 18,
+            "topics": [
+              "Indirect truth table method",
+              "18 rules of inference & equivalence, conditional proof"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lg06",
+        "title": "Predicate Logic (Quantification Theory)",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "6.1",
+            "lesson": "Universal & Existential Quantifiers and Quantifier Proofs",
+            "periods": 24,
+            "topics": [
+              "Translating singular & general propositions",
+              "UI, UG, EI, EG rules & quantifier negation"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lg07",
+        "title": "Inductive Reasoning, Analogy & Mill's Methods",
+        "periods": 28,
+        "levels": [
+          {
+            "level": "7.1",
+            "lesson": "Enumerative Induction, Analogy & Causal Reasoning",
+            "periods": 14,
+            "topics": [
+              "Strength of analogical arguments",
+              "Necessary vs sufficient conditions"
+            ]
+          },
+          {
+            "level": "7.2",
+            "lesson": "John Stuart Mill's Five Methods of Induction",
+            "periods": 14,
+            "topics": [
+              "Agreement, Difference, Joint Method, Residues & Concomitant Variation"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lg08",
+        "title": "Scientific Method, Informal Fallacies & Eastern Logic",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "8.1",
+            "lesson": "Hypothetico-Deductive Method & Popper's Falsifiability",
+            "periods": 12,
+            "topics": [
+              "Hypothesis formulation, testing & paradigms (Kuhn)",
+              "Informal fallacies of relevance, presumption & ambiguity"
+            ]
+          },
+          {
+            "level": "8.2",
+            "lesson": "Nyaya, Buddhist & Western Logical Comparisons",
+            "periods": 12,
+            "topics": [
+              "Pramanas, Panchavayava syllogism & Catuskoti (Tetralemma)"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "geography": {
+    "units": [
+      {
+        "id": "gg01",
+        "title": "Lithosphere, Plate Tectonics & Geomorphology",
+        "periods": 30,
+        "levels": [
+          {
+            "level": "1.1",
+            "lesson": "Internal Structure of Earth, Rocks & Plate Margins",
+            "periods": 14,
+            "topics": [
+              "Convergent, divergent & transform boundaries",
+              "Volcanism, earthquakes & rock cycle"
+            ]
+          },
+          {
+            "level": "1.2",
+            "lesson": "Fluvial, Coastal, Aeolian & Glacial Landforms",
+            "periods": 16,
+            "topics": [
+              "Weathering & mass wasting",
+              "River drainage patterns & coastal erosion/deposition"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "gg02",
+        "title": "Atmosphere, Climatology & Climate Change",
+        "periods": 28,
+        "levels": [
+          {
+            "level": "2.1",
+            "lesson": "Heat Budget, Atmospheric Circulation & Monsoons",
+            "periods": 16,
+            "topics": [
+              "Pressure belts, planetary winds & Coriolis effect",
+              "Southwest & Northeast monsoons, ITCZ & ENSO"
+            ]
+          },
+          {
+            "level": "2.2",
+            "lesson": "Köppen Climate Classification & Global Warming",
+            "periods": 12,
+            "topics": [
+              "Climate biomes",
+              "Greenhouse effect, mitigation & adaptation"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "gg03",
+        "title": "Biosphere, Soils & Environmental Hazards",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "3.1",
+            "lesson": "Soil Profiles, Biodiversity & Natural Disasters",
+            "periods": 24,
+            "topics": [
+              "Major soil groups & conservation",
+              "Landslides, floods, droughts & disaster risk reduction"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "gg04",
+        "title": "Population Dynamics & Migration",
+        "periods": 26,
+        "levels": [
+          {
+            "level": "4.1",
+            "lesson": "Population Distribution, Density & Demographic Transition",
+            "periods": 14,
+            "topics": [
+              "Fertility, mortality & age-sex pyramids",
+              "Malthusian vs Boserupian perspectives"
+            ]
+          },
+          {
+            "level": "4.2",
+            "lesson": "Internal & International Migration",
+            "periods": 12,
+            "topics": [
+              "Push-pull factors, brain drain & urbanization impacts"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "gg05",
+        "title": "Settlement Geography & Urbanization",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "5.1",
+            "lesson": "Rural Settlement Patterns & Urban Hierarchy",
+            "periods": 24,
+            "topics": [
+              "Central Place Theory & concentric/sector models",
+              "Megacities, slums & sustainable urban planning"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "gg06",
+        "title": "Economic Geography (Agriculture, Industry & Services)",
+        "periods": 28,
+        "levels": [
+          {
+            "level": "6.1",
+            "lesson": "Agricultural Systems & Von Thünen Location Model",
+            "periods": 14,
+            "topics": [
+              "Plantation, subsistence & commercial farming",
+              "Green Revolution & precision agribusiness"
+            ]
+          },
+          {
+            "level": "6.2",
+            "lesson": "Weber's Industrial Location, Tourism & Transport Networks",
+            "periods": 14,
+            "topics": [
+              "Industrial corridors & Special Economic Zones",
+              "Eco-tourism & maritime logistics"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "gg07",
+        "title": "Physical & Human Geography of Sri Lanka",
+        "periods": 26,
+        "levels": [
+          {
+            "level": "7.1",
+            "lesson": "Peneplains, Climatic Zones & Resource Regions",
+            "periods": 26,
+            "topics": [
+              "Mahaweli & river basins",
+              "Plantation, dry-zone paddy & industrial corridors of Sri Lanka"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "gg08",
+        "title": "Cartography, Topographic Maps, GIS & Remote Sensing",
+        "periods": 30,
+        "levels": [
+          {
+            "level": "8.1",
+            "lesson": "1:50,000 Topographic Map Interpretation",
+            "periods": 18,
+            "topics": [
+              "Grid references, scale, gradient & cross-sections",
+              "Interpreting physical & cultural symbols"
+            ]
+          },
+          {
+            "level": "8.2",
+            "lesson": "Quantitative Geography, GIS & Satellite Imagery",
+            "periods": 12,
+            "topics": [
+              "Thematic maps, choropleths & flow-line diagrams",
+              "Vector/raster GIS layers & GPS"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "english_lit": {
+    "units": [
+      {
+        "id": "el01",
+        "title": "Poetry — Classic & Modern Anthologies",
+        "periods": 40,
+        "levels": [
+          {
+            "level": "1.1",
+            "lesson": "Romantic, Victorian & Metaphysical Verse",
+            "periods": 20,
+            "topics": [
+              "Donne, Wordsworth, Keats, Browning & Dickinson",
+              "Imagery, tone, meter, form & irony"
+            ]
+          },
+          {
+            "level": "1.2",
+            "lesson": "20th-Century, Postcolonial & Sri Lankan Poetry",
+            "periods": 20,
+            "topics": [
+              "Yeats, Eliot, Heaney, Kamala Das & Sri Lankan poets",
+              "Voice, political allegory & cultural identity"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "el02",
+        "title": "Drama — Shakespearean & Modern Theatre",
+        "periods": 42,
+        "levels": [
+          {
+            "level": "2.1",
+            "lesson": "Shakespearean Tragedy (Othello / King Lear)",
+            "periods": 22,
+            "topics": [
+              "Tragic flaw, dramatic irony & soliloquies",
+              "Theme, characterization & stagecraft"
+            ]
+          },
+          {
+            "level": "2.2",
+            "lesson": "Modern & Absurdist Drama (A Streetcar Named Desire / Glass Menagerie)",
+            "periods": 20,
+            "topics": [
+              "Realism, expressionism & stage directions",
+              "Gender, class & psychological conflict"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "el03",
+        "title": "Novel & Prose Fiction",
+        "periods": 42,
+        "levels": [
+          {
+            "level": "3.1",
+            "lesson": "19th & Early 20th-Century Novels (Tess / Great Expectations)",
+            "periods": 22,
+            "topics": [
+              "Narrative perspective, setting & symbolism",
+              "Industrialization, morality & social critique"
+            ]
+          },
+          {
+            "level": "3.2",
+            "lesson": "Postcolonial & Contemporary Fiction",
+            "periods": 20,
+            "topics": [
+              "Hybridity, memory & historical narrative",
+              "Character arc & structural analysis"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "el04",
+        "title": "Short Stories & Sri Lankan Writing in English",
+        "periods": 28,
+        "levels": [
+          {
+            "level": "4.1",
+            "lesson": "World Short Fiction (Chekhov, Mansfield, Carver)",
+            "periods": 14,
+            "topics": [
+              "Epiphany, compression & unreliable narrators"
+            ]
+          },
+          {
+            "level": "4.2",
+            "lesson": "Sri Lankan Short Stories & Diasporic Voices",
+            "periods": 14,
+            "topics": [
+              "Punyakante Wijenaike, Romesh Gunesekera & Yasmine Gooneratne",
+              "Bilingual cadence & social realism"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "el05",
+        "title": "Literary Theory & Critical Approaches",
+        "periods": 20,
+        "levels": [
+          {
+            "level": "5.1",
+            "lesson": "Formalism, Marxism, Feminism & Postcolonial Criticism",
+            "periods": 20,
+            "topics": [
+              "Close reading vs contextual criticism",
+              "Applying critical lenses in comparative essays"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "el06",
+        "title": "Unseen Poetry & Prose Practical Criticism",
+        "periods": 24,
+        "levels": [
+          {
+            "level": "6.1",
+            "lesson": "Close Stylistic Analysis of Unseen Extracts",
+            "periods": 24,
+            "topics": [
+              "Diction, syntax, prosody & figurative language",
+              "Structuring timed unseen commentary"
             ]
           }
         ]

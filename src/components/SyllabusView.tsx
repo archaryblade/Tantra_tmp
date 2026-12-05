@@ -7,6 +7,7 @@ import {
   getConfiguredPaperYears,
   getSubjectDisplayName,
   isTrainingEnabled,
+  normalizeSubjectId,
   rankTopicsByMarksPerHour,
 } from '../lib/studyEngine.ts';
 import { calcUnitStats, getBlockEffectiveSec } from '../lib/xp.ts';
@@ -72,11 +73,9 @@ type FilterKey =
   | 'all'
   | 'pure_maths'
   | 'applied_maths'
-  | 'maths'
-  | 'physics'
-  | 'chemistry'
   | 'mastered'
-  | 'theory_pending';
+  | 'theory_pending'
+  | (string & {});
 
 export const SyllabusView: React.FC<SyllabusViewProps> = ({
   db,
@@ -95,7 +94,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
         filter?: FilterKey;
         sortMode?: 'order' | 'roi';
         viewMode?: 'list' | 'graph';
-        graphSubj?: 'maths' | 'physics' | 'chemistry';
+        graphSubj?: string;
       }>('tantra_syllabus_ui_v1', {}),
     []
   );
@@ -108,10 +107,8 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
   const [viewMode, setViewMode] = useState<'list' | 'graph'>(() =>
     initialUi.viewMode === 'graph' ? 'graph' : 'list'
   );
-  const [graphSubj, setGraphSubj] = useState<'maths' | 'physics' | 'chemistry'>(() =>
-    initialUi.graphSubj === 'maths' || initialUi.graphSubj === 'chemistry'
-      ? initialUi.graphSubj
-      : 'physics'
+  const [graphSubj, setGraphSubj] = useState<string>(() =>
+    initialUi.graphSubj ? normalizeSubjectId(initialUi.graphSubj) : 'physics'
   );
 
   useEffect(() => {
@@ -121,30 +118,34 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
   const activeSubjects = useMemo(() => getActiveExamSubjects(db, plan), [db, plan]);
   const allActiveSubjects = useMemo(() => getAllActiveSubjects(db, plan), [db, plan]);
   const mathsPart = db.academicProfile?.mathsPart || 'all';
-  const hasIct = Boolean(db.academicProfile?.subjects?.includes('ict'));
   const trainingEnabled = isTrainingEnabled(db);
   const customBody = db.routineBlueprint?.bodyTraining;
 
   const scopedUnits = useMemo(() => {
     return plan.units.filter((u) => {
-      if (!activeSubjects.includes(u.subject)) return false;
-      if (u.subject === 'maths' && mathsPart !== 'all' && u.part !== mathsPart) return false;
+      const normSubj = normalizeSubjectId(u.subject);
+      if (!activeSubjects.includes(normSubj)) return false;
+      if (normSubj === 'maths' && mathsPart !== 'all' && u.part !== mathsPart) return false;
       return true;
     });
   }, [plan.units, activeSubjects, mathsPart]);
 
+  const scopedSubjectSet = useMemo(
+    () => new Set(scopedUnits.map((u) => normalizeSubjectId(u.subject))),
+    [scopedUnits]
+  );
+
   const effectiveFilter: FilterKey = useMemo(() => {
-    if (filter === 'maths' && !activeSubjects.includes('maths')) return 'all';
-    if (filter === 'pure_maths' && (!activeSubjects.includes('maths') || mathsPart === 'applied')) {
-      return 'all';
+    if (filter === 'all' || filter === 'mastered' || filter === 'theory_pending') return filter;
+    if (filter === 'pure_maths') {
+      return activeSubjects.includes('maths') && mathsPart !== 'applied' ? filter : 'all';
     }
-    if (filter === 'applied_maths' && (!activeSubjects.includes('maths') || mathsPart === 'pure')) {
-      return 'all';
+    if (filter === 'applied_maths') {
+      return activeSubjects.includes('maths') && mathsPart !== 'pure' ? filter : 'all';
     }
-    if (filter === 'physics' && !activeSubjects.includes('physics')) return 'all';
-    if (filter === 'chemistry' && !activeSubjects.includes('chemistry')) return 'all';
-    return filter;
-  }, [filter, activeSubjects, mathsPart]);
+    const normFilter = normalizeSubjectId(filter);
+    return scopedSubjectSet.has(normFilter) ? normFilter : 'all';
+  }, [filter, activeSubjects, mathsPart, scopedSubjectSet]);
 
   const roiRankMap = useMemo(() => {
     const ranked = rankTopicsByMarksPerHour(db, plan, { highYieldOnly: false });
@@ -156,13 +157,21 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
     const list = scopedUnits.filter((u) => {
       const stats = calcUnitStats(db, u.id);
       const theoryDone = Boolean(db.theoryUnits?.[u.id]);
-      if (effectiveFilter === 'maths' && u.subject !== 'maths') return false;
-      if (effectiveFilter === 'pure_maths' && (u.subject !== 'maths' || u.part !== 'pure')) return false;
-      if (effectiveFilter === 'applied_maths' && (u.subject !== 'maths' || u.part !== 'applied')) return false;
-      if (effectiveFilter === 'physics' && u.subject !== 'physics') return false;
-      if (effectiveFilter === 'chemistry' && u.subject !== 'chemistry') return false;
+      const normSubj = normalizeSubjectId(u.subject);
+      if (effectiveFilter === 'pure_maths' && (normSubj !== 'maths' || u.part !== 'pure')) return false;
+      if (effectiveFilter === 'applied_maths' && (normSubj !== 'maths' || u.part !== 'applied')) return false;
       if (effectiveFilter === 'mastered' && !stats.mastered) return false;
       if (effectiveFilter === 'theory_pending' && theoryDone) return false;
+      if (
+        effectiveFilter !== 'all' &&
+        effectiveFilter !== 'pure_maths' &&
+        effectiveFilter !== 'applied_maths' &&
+        effectiveFilter !== 'mastered' &&
+        effectiveFilter !== 'theory_pending' &&
+        normSubj !== effectiveFilter
+      ) {
+        return false;
+      }
 
       if (q) {
         const localizedTitle = translateUnitTitle(u.id, lang, u.title);
@@ -187,29 +196,33 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
 
   const chartGroups = useMemo(() => {
     const defs: Array<{ label: string; units: UnifiedUnit[] }> = [];
-    if (activeSubjects.includes('maths') && mathsPart !== 'applied') {
-      defs.push({
-        label: t('subj.pure'),
-        units: scopedUnits.filter((u) => u.subject === 'maths' && u.part === 'pure'),
-      });
-    }
-    if (activeSubjects.includes('maths') && mathsPart !== 'pure') {
-      defs.push({
-        label: t('subj.applied'),
-        units: scopedUnits.filter((u) => u.subject === 'maths' && u.part === 'applied'),
-      });
-    }
-    if (activeSubjects.includes('physics')) {
-      defs.push({
-        label: t('subj.physics'),
-        units: scopedUnits.filter((u) => u.subject === 'physics'),
-      });
-    }
-    if (activeSubjects.includes('chemistry')) {
-      defs.push({
-        label: t('subj.chemistry'),
-        units: scopedUnits.filter((u) => u.subject === 'chemistry'),
-      });
+    for (const subj of activeSubjects) {
+      if (subj === 'maths') {
+        if (mathsPart !== 'applied') {
+          const pureUnits = scopedUnits.filter(
+            (u) => normalizeSubjectId(u.subject) === 'maths' && u.part === 'pure'
+          );
+          if (pureUnits.length > 0) {
+            defs.push({ label: t('subj.pure'), units: pureUnits });
+          }
+        }
+        if (mathsPart !== 'pure') {
+          const appliedUnits = scopedUnits.filter(
+            (u) => normalizeSubjectId(u.subject) === 'maths' && u.part === 'applied'
+          );
+          if (appliedUnits.length > 0) {
+            defs.push({ label: t('subj.applied'), units: appliedUnits });
+          }
+        }
+        continue;
+      }
+      const subjUnits = scopedUnits.filter((u) => normalizeSubjectId(u.subject) === subj);
+      if (subjUnits.length > 0) {
+        defs.push({
+          label: getSubjectLabelI18n(subj, lang, getSubjectDisplayName(subj, db)),
+          units: subjUnits,
+        });
+      }
     }
     return defs.map((g) => {
       const n = Math.max(1, g.units.length);
@@ -228,28 +241,30 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
       const avgPct = cnt > 0 ? Math.round(sum / cnt) : 0;
       return { label: g.label, theoryPct, avgPct, masteredPct };
     });
-  }, [db, scopedUnits, activeSubjects, mathsPart, t]);
+  }, [db, scopedUnits, activeSubjects, mathsPart, lang, t]);
 
   const filterButtons = useMemo(() => {
     const btns: Array<[FilterKey, string]> = [['all', t('common.all')]];
-    if (activeSubjects.includes('maths') && mathsPart !== 'applied') {
-      btns.push(['pure_maths', t('subj.pure')]);
-    }
-    if (activeSubjects.includes('maths') && mathsPart !== 'pure') {
-      btns.push(['applied_maths', t('subj.applied')]);
-    }
-    if (activeSubjects.includes('physics')) {
-      btns.push(['physics', t('subj.physics')]);
-    }
-    if (activeSubjects.includes('chemistry')) {
-      btns.push(['chemistry', t('subj.chemistry')]);
+    for (const subj of activeSubjects) {
+      if (subj === 'maths') {
+        if (mathsPart !== 'applied' && scopedUnits.some((u) => normalizeSubjectId(u.subject) === 'maths' && u.part === 'pure')) {
+          btns.push(['pure_maths', t('subj.pure')]);
+        }
+        if (mathsPart !== 'pure' && scopedUnits.some((u) => normalizeSubjectId(u.subject) === 'maths' && u.part === 'applied')) {
+          btns.push(['applied_maths', t('subj.applied')]);
+        }
+        continue;
+      }
+      if (scopedSubjectSet.has(subj)) {
+        btns.push([subj, getSubjectLabelI18n(subj, lang, getSubjectDisplayName(subj, db))]);
+      }
     }
     btns.push(
       ['mastered', t('syllabus.mastered')],
       ['theory_pending', lang === 'si' ? 'සිද්ධාන්ත ඉතිරි' : 'Theory Pending']
     );
     return btns;
-  }, [activeSubjects, mathsPart, lang, t]);
+  }, [activeSubjects, mathsPart, scopedUnits, scopedSubjectSet, db, lang, t]);
 
   return (
     <div className="space-y-6">
@@ -360,11 +375,6 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
                 </h2>
                 <p className="muted-xs mt-1">
                   {t('syllabus.subtitle')}
-                  {hasIct
-                    ? lang === 'si'
-                      ? ' තොරතුරු තාක්ෂණය සැලසුම්කරු තුළ සක්‍රීයයි.'
-                      : ' Information Technology is active via Planner study & paper blocks.'
-                    : ''}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-slate-700 dark:text-slate-300 shrink-0">
@@ -485,7 +495,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
                   </div>
                 );
               })()}
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {chartGroups.map((g) => (
                   <div key={g.label} className="space-y-1.5">
                     <div className="flex h-24 items-end gap-1.5 border-b border-slate-200 pb-1 dark:border-slate-800">
@@ -618,9 +628,10 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
 
           {viewMode === 'graph' ? (
             (() => {
-              const effSubj = activeSubjects.includes(graphSubj)
+              const graphSubjects = activeSubjects.filter((s) => scopedSubjectSet.has(s));
+              const effSubj = graphSubjects.includes(graphSubj)
                 ? graphSubj
-                : activeSubjects[0] || 'physics';
+                : graphSubjects[0] || activeSubjects[0] || 'physics';
               const dag = buildSyllabusPrerequisiteGraph(
                 scopedUnits,
                 db.theoryUnits || {},
@@ -692,7 +703,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
                       </div>
 
                       <div className="glass-subtle inline-flex flex-wrap gap-1 rounded-xl p-1 text-xs">
-                        {activeSubjects.map((s) => {
+                        {graphSubjects.map((s) => {
                           const active = effSubj === s;
                           return (
                             <button
@@ -712,7 +723,7 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
                                 />
                               )}
                               <span className="relative z-10">
-                                {getSubjectLabelI18n(s, lang, s)}
+                                {getSubjectLabelI18n(s, lang, getSubjectDisplayName(s, db))}
                               </span>
                             </button>
                           );

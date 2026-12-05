@@ -137,7 +137,7 @@ export interface RunwayPlan {
 export interface TopicRankEntry {
   unitId: string;
   code: string;
-  subject: 'maths' | 'physics' | 'chemistry';
+  subject: string;
   title: string;
   score: number;
   marksPerHour: number;
@@ -535,7 +535,7 @@ export interface AdaptiveInsights {
   deepFocusTargetMin?: number;
   deepFocusAdaptiveNoteEn?: string;
   deepFocusAdaptiveNoteSi?: string;
-  lowBalanceSubjects?: Array<'maths' | 'physics' | 'chemistry'>;
+  lowBalanceSubjects?: string[];
   summaryLines: string[];
   runway?: RunwayPlan;
   topicRanks?: TopicRankEntry[];
@@ -989,6 +989,9 @@ export interface WorklogDB {
   }>;
   dictionarySavedWords?: string[];
   leaderboardPrivacy?: LeaderboardPrivacyPrefs;
+  leaderboardRoomCode?: string;
+  trustedPeerKeys?: string[];
+  leaderboardTrustedOnly?: boolean;
   appearance?: UiAppearanceSettings;
   rev: number;
   updated: number;
@@ -1091,7 +1094,7 @@ export interface SyllabusLevel {
 export interface UnifiedUnit {
   id: string;
   code: string;
-  subject: 'maths' | 'physics' | 'chemistry';
+  subject: string;
   part?: 'pure' | 'applied';
   title: string;
   periods: number;

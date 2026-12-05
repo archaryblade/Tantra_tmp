@@ -1,20 +1,26 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   Crown,
   Download,
   EyeOff,
   FileCheck2,
   Flame,
+  KeyRound,
   Lock,
+  Plus,
   Radio,
   RefreshCw,
   ShieldCheck,
   Sparkles,
   Trophy,
   Upload,
+  UserCheck,
   Users,
+  X,
 } from 'lucide-react';
 import type { LeaderboardPrivacyPrefs } from '../types.ts';
 import type { LeaderboardPeerEntry } from '../lib/controllerTypes.ts';
@@ -23,6 +29,10 @@ import {
   type LeaderboardSortKey,
   type LeaderboardTimeframe,
   hasAnyLeaderboardSharing,
+  isLeaderboardTrustedOnly,
+  isTrustedPeerKey,
+  normalizeLeaderboardGroupCode,
+  normalizeTrustedPeerKeyInput,
   sanitizeLeaderboardPrivacy,
   shortKeyFingerprint,
 } from '../lib/leaderboard.ts';
@@ -36,6 +46,7 @@ interface LeaderboardUiState {
   timeframe: LeaderboardTimeframe;
   sortBy: LeaderboardSortKey;
   showPrivacyPanel: boolean;
+  showAccessPanel?: boolean;
 }
 
 function fmtHoursMin(totalMin: number | null): string {
@@ -55,6 +66,23 @@ function fmtRelativeTime(ts: number, isSi: boolean): string {
   if (hrs < 24) return isSi ? `පැ ${hrs}` : `${hrs}h ago`;
   const days = Math.floor(hrs / 24);
   return isSi ? `දින ${days}` : `${days}d ago`;
+}
+
+function generatePrivateGroupCode(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(8);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  const part1 = Array.from(bytes.slice(0, 4))
+    .map((b) => alphabet[b % alphabet.length])
+    .join('');
+  const part2 = Array.from(bytes.slice(4, 8))
+    .map((b) => alphabet[b % alphabet.length])
+    .join('');
+  return `TN-${part1}-${part2}`;
 }
 
 function getBucketSortValue(
@@ -84,14 +112,31 @@ const LeaderboardPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
   const { lang } = useI18n();
   const isSi = lang === 'si';
   const lb = ctx.leaderboard;
+  const bd = ctx.bodyDoubling;
 
   const [uiState, setUiState] = useState<LeaderboardUiState>(() =>
     readSessionJSON<LeaderboardUiState>(LEADERBOARD_UI_KEY, {
       timeframe: 'week',
       sortBy: 'xpDelta',
       showPrivacyPanel: true,
+      showAccessPanel: true,
     })
   );
+
+  const savedRoomCode = normalizeLeaderboardGroupCode(ctx.db.leaderboardRoomCode);
+  const trustedPeerKeys = useMemo(
+    () => (Array.isArray(ctx.db.trustedPeerKeys) ? ctx.db.trustedPeerKeys : []),
+    [ctx.db.trustedPeerKeys]
+  );
+  const trustedOnly = isLeaderboardTrustedOnly(ctx.db);
+
+  const [roomCodeDraft, setRoomCodeDraft] = useState(savedRoomCode);
+  const [friendKeyDraft, setFriendKeyDraft] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setRoomCodeDraft(savedRoomCode);
+  }, [savedRoomCode]);
 
   const updateUi = (patch: Partial<LeaderboardUiState>) => {
     setUiState((prev) => {
@@ -107,6 +152,23 @@ const LeaderboardPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
   );
   const sharingEnabled = hasAnyLeaderboardSharing(privacy);
 
+  const knownNameByKey = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const entry of lb.entries) {
+      if (!entry.isSelf && entry.pubKey) {
+        map.set(entry.pubKey, entry.displayName);
+        map.set(shortKeyFingerprint(entry.pubKey), entry.displayName);
+      }
+    }
+    for (const peer of bd.peers) {
+      if (peer.signingPubKey) {
+        map.set(peer.signingPubKey, peer.name);
+        map.set(shortKeyFingerprint(peer.signingPubKey), peer.name);
+      }
+    }
+    return map;
+  }, [bd.peers, lb.entries]);
+
   const sortedEntries = useMemo(() => {
     const list = [...lb.entries];
     list.sort((a, b) => {
@@ -119,7 +181,6 @@ const LeaderboardPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
       if (av === null) return 1;
       if (bv === null) return -1;
       if (bv !== av) return bv - av;
-      // Tie-breaker: XP -> Study minutes -> Name
       const ax = a.buckets[uiState.timeframe].xpDelta ?? -1;
       const bx = b.buckets[uiState.timeframe].xpDelta ?? -1;
       if (bx !== ax) return bx - ax;
@@ -127,6 +188,148 @@ const LeaderboardPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
     });
     return list;
   }, [lb.entries, uiState.sortBy, uiState.timeframe]);
+
+  const copyToken = (id: string, val: string, label: string) => {
+    void navigator.clipboard?.writeText(val);
+    setCopiedId(id);
+    window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1800);
+    ctx.showToast(label);
+  };
+
+  const applyRoomCode = (nextCodeRaw: string) => {
+    const clean = normalizeLeaderboardGroupCode(nextCodeRaw);
+    setRoomCodeDraft(clean);
+    ctx.mutateDb((draft) => {
+      if (clean) {
+        draft.leaderboardRoomCode = clean;
+      } else {
+        delete draft.leaderboardRoomCode;
+      }
+    });
+    ctx.showToast(
+      clean
+        ? isSi
+          ? `පෞද්ගලික කණ්ඩායම් කේතය යොදන ලදී (${clean}).`
+          : `Joined private leaderboard group (${clean}).`
+        : isSi
+          ? 'පෞද්ගලික කණ්ඩායමෙන් ඉවත් විය — P2P විකාශනය නැවැත්විණි.'
+          : 'Left private group — P2P broadcasting disabled.'
+    );
+  };
+
+  const handleGenerateRoomCode = () => {
+    const generated = generatePrivateGroupCode();
+    applyRoomCode(generated);
+  };
+
+  const addTrustedKey = (rawKey: string) => {
+    const clean = normalizeTrustedPeerKeyInput(rawKey);
+    if (!clean) return;
+    if (
+      lb.selfPubKey &&
+      (clean === lb.selfPubKey || clean.replace(/\.\.\./g, '…') === shortKeyFingerprint(lb.selfPubKey))
+    ) {
+      ctx.showToast(
+        isSi
+          ? 'ඔබේම යතුර දැනටමත් ස්වයංක්‍රීයව විශ්වාසවන්තය.'
+          : 'Your own peer key is always trusted automatically.'
+      );
+      return;
+    }
+    let added = false;
+    ctx.mutateDb((draft) => {
+      const existing = Array.isArray(draft.trustedPeerKeys) ? draft.trustedPeerKeys : [];
+      if (!existing.includes(clean)) {
+        draft.trustedPeerKeys = [...existing, clean].slice(0, 100);
+        added = true;
+      }
+    });
+    setFriendKeyDraft('');
+    ctx.showToast(
+      added
+        ? isSi
+          ? `විශ්වාසවන්ත මිතුරු යතුර එක් කළා (${shortKeyFingerprint(clean)}).`
+          : `Added trusted peer key (${shortKeyFingerprint(clean)}).`
+        : isSi
+          ? 'මෙම මිතුරු යතුර දැනටමත් ලැයිස්තුවේ ඇත.'
+          : 'Peer key is already in your trusted allowlist.'
+    );
+  };
+
+  const removeTrustedKey = (keyToRemove: string) => {
+    ctx.mutateDb((draft) => {
+      const existing = Array.isArray(draft.trustedPeerKeys) ? draft.trustedPeerKeys : [];
+      const next = existing.filter((k) => k !== keyToRemove);
+      if (next.length > 0) {
+        draft.trustedPeerKeys = next;
+      } else {
+        delete draft.trustedPeerKeys;
+      }
+    });
+    ctx.showToast(
+      isSi
+        ? 'විශ්වාසවන්ත මිතුරු යතුර ඉවත් කළා.'
+        : 'Removed peer key from trusted allowlist.'
+    );
+  };
+
+  const handleTrustStudyRoomPeers = () => {
+    if (!bd.inRoom) {
+      ctx.showToast(
+        isSi
+          ? 'පළමුව Study Room කාමරයකට සම්බන්ධ වන්න.'
+          : 'Join a Study Room first to trust peers in the room.'
+      );
+      return;
+    }
+    const candidateKeys = bd.peers
+      .map((p) => p.signingPubKey)
+      .filter((k): k is string => Boolean(k && (!lb.selfPubKey || k !== lb.selfPubKey)));
+    if (candidateKeys.length === 0) {
+      ctx.showToast(
+        isSi
+          ? 'වත්මන් Study Room හි පීර් යතුරු හමු නොවීය — මිතුරන්ගේ යතුර අතින් අලවන්න.'
+          : 'No Study Room peer keys available yet — ask peers to share their Peer Key.'
+      );
+      return;
+    }
+    let addedCount = 0;
+    ctx.mutateDb((draft) => {
+      const cur = new Set(Array.isArray(draft.trustedPeerKeys) ? draft.trustedPeerKeys : []);
+      for (const k of candidateKeys) {
+        if (!cur.has(k)) {
+          cur.add(k);
+          addedCount++;
+        }
+      }
+      draft.trustedPeerKeys = Array.from(cur).slice(0, 100);
+    });
+    ctx.showToast(
+      addedCount > 0
+        ? isSi
+          ? `Study Room මිතුරන් ${addedCount} ක් විශ්වාසවන්ත ලැයිස්තුවට එක් කළා.`
+          : `Trusted ${addedCount} peer(s) from your current Study Room.`
+        : isSi
+          ? 'වත්මන් Study Room හි සියලු මිතුරන් දැනටමත් විශ්වාසවන්තය.'
+          : 'All peers in the current Study Room are already trusted.'
+    );
+  };
+
+  const toggleTrustedOnly = () => {
+    const next = !trustedOnly;
+    ctx.mutateDb((draft) => {
+      draft.leaderboardTrustedOnly = next;
+    });
+    ctx.showToast(
+      next
+        ? isSi
+          ? 'විශ්වාසවන්ත මිතුරන් පමණක් (Allowlist) සක්‍රීය කරන ලදී.'
+          : 'Known Peers Only allowlist enabled.'
+        : isSi
+          ? 'කණ්ඩායම තුළ Allowlist සීමාව අක්‍රීය කරන ලදී.'
+          : 'Allowlist relaxed — accepting all signed peers in group.'
+    );
+  };
 
   const togglePrivacyKey = (key: keyof LeaderboardPrivacyPrefs) => {
     ctx.mutateDb((draft) => {
@@ -178,7 +381,7 @@ const LeaderboardPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
         ctx.showToast(isSi ? 'සත්‍යාපිත මිතුරු දත්ත එක් කළා.' : 'Verified and imported peer leaderboard data.');
       } else {
         ctx.showToast(
-          isSi ? `ප්‍රතික්ෂේප විය: ${res.error || 'වලංගු නැත'}` : `Rejected tampered/invalid packet: ${res.error}`
+          isSi ? `ප්‍රතික්ෂේප විය: ${res.error || 'වලංගු නැත'}` : `Rejected packet: ${res.error}`
         );
       }
     } catch {
@@ -232,6 +435,8 @@ const LeaderboardPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
   ];
 
   const openRelays = lb.relayStatuses.filter((r) => r.label === 'open').length;
+  const isPrivateGroupActive = Boolean(lb.activeGroupRoomId);
+  const showAccessPanel = uiState.showAccessPanel !== false;
 
   return (
     <div className="space-y-4">
@@ -239,20 +444,20 @@ const LeaderboardPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
       <div className="glass-panel rounded-2xl p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Trophy className="accent-text h-5 w-5" />
               <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
-                {isSi ? 'සමවයස් ප්‍රමුඛතා පුවරුව' : 'Peer-to-Peer Verified Leaderboard'}
+                {isSi ? 'සමවයස් ප්‍රමුඛතා පුවරුව' : 'Known-Peers Verified Leaderboard'}
               </h3>
               <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                 <ShieldCheck className="h-3 w-3" />
-                {isSi ? 'සත්‍යාපිත' : 'Signed · Anti-Tamper'}
+                {isSi ? 'සත්‍යාපිත' : 'Signed · Known Peers Only'}
               </span>
             </div>
             <p className="muted-xs mt-1">
               {isSi
-                ? 'සියලු දත්ත ගුප්තලේඛන අත්සන් මගින් සත්‍යාපනය කෙරේ. නොබැඳි අවස්ථාවේදී පවා සුරැකි දත්ත බැලිය හැක.'
-                : 'Cryptographically signed P2P peer sync with local SQLite & IndexedDB offline cache. Tampered or rolled-back stats are rejected.'}
+                ? 'පොදු විකාශනයක් නැත. පෞද්ගලික කණ්ඩායම් කේතයකින් හෝ විශ්වාසවන්ත මිතුරු යතුරු ලැයිස්තුවෙන් පමණක් සත්‍යාපිත සංඛ්‍යා සමමුහුර්ත වේ.'
+                : 'Zero public broadcasting by default. Syncs exclusively inside your SHA-256 private Group Code or with friends in your Trusted Peer Key allowlist.'}
             </p>
           </div>
 
@@ -260,13 +465,19 @@ const LeaderboardPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
             <span className="glass-subtle inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-mono text-[11px] text-slate-700 dark:text-slate-200">
               <Radio
                 className={`h-3.5 w-3.5 ${
-                  lb.connectedPeerCount > 0 || openRelays > 0 ? 'text-emerald-500' : 'text-slate-400'
+                  isPrivateGroupActive && (lb.connectedPeerCount > 0 || openRelays > 0)
+                    ? 'text-emerald-500'
+                    : 'text-slate-400'
                 }`}
               />
               <span>
-                {isSi
-                  ? `මිතුරන් ${lb.connectedPeerCount} · සුරැකි ${lb.entries.length - 1}`
-                  : `${lb.connectedPeerCount} live · ${lb.entries.length - 1} cached`}
+                {isPrivateGroupActive
+                  ? isSi
+                    ? `මිතුරන් ${lb.connectedPeerCount} · සුරැකි ${lb.entries.length - 1}`
+                    : `${lb.connectedPeerCount} live · ${lb.entries.length - 1} peers`
+                  : isSi
+                    ? `දේශීය පමණයි · විශ්වාසවන්ත ${trustedPeerKeys.length}`
+                    : `Local only · ${trustedPeerKeys.length} trusted`}
               </span>
             </span>
 
@@ -314,11 +525,305 @@ const LeaderboardPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
             {lb.rejectedCount > 0 && (
               <span className="font-mono text-amber-600 dark:text-amber-300">
                 {isSi
-                  ? `වලංගු නොවන පැකට් ${lb.rejectedCount} ක් ප්‍රතික්ෂේප කෙරිණි`
-                  : `${lb.rejectedCount} tampered/invalid packet(s) rejected`}
+                  ? `වලංගු නොවන/අනවසර පැකට් ${lb.rejectedCount} ක් ප්‍රතික්ෂේප කෙරිණි`
+                  : `${lb.rejectedCount} untrusted/invalid packet(s) rejected`}
               </span>
             )}
             {lb.lastError && <span className="text-amber-600 dark:text-amber-300">{lb.lastError}</span>}
+          </div>
+        )}
+      </div>
+
+      {/* Private Group Code & Trusted Peer Allowlist */}
+      <div className="glass-panel rounded-2xl p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => updateUi({ showAccessPanel: !showAccessPanel })}
+            className="flex items-center gap-2 text-left"
+          >
+            <KeyRound className={`h-4 w-4 ${isPrivateGroupActive || trustedPeerKeys.length > 0 ? 'accent-text' : 'text-slate-400'}`} />
+            <div>
+              <div className="text-xs font-bold text-slate-900 dark:text-white">
+                {isSi
+                  ? 'පෞද්ගලික කණ්ඩායම සහ විශ්වාසවන්ත මිතුරු යතුරු'
+                  : 'Private Group Code & Trusted Peers'}
+              </div>
+              <div className="muted-2xs">
+                {isPrivateGroupActive
+                  ? isSi
+                    ? `සක්‍රීය කණ්ඩායම: ${savedRoomCode} · SHA-256 කාමරය සම්බන්ධයි`
+                    : `Active Group: ${savedRoomCode} · SHA-256 room active (${shortKeyFingerprint(lb.activeGroupRoomId || '')})`
+                  : isSi
+                    ? 'කණ්ඩායම් කේතයක් නැත — කිසිදු P2P කාමරයකට සම්බන්ධ වී නැත.'
+                    : 'No Group Code set — offline/local only (no Trystero room joined or packets broadcast).'}
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => updateUi({ showAccessPanel: !showAccessPanel })}
+            className="glass-subtle rounded-lg px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200"
+          >
+            {showAccessPanel ? (isSi ? 'සඟවන්න' : 'Hide') : isSi ? 'වෙනස් කරන්න' : 'Configure'}
+          </button>
+        </div>
+
+        {showAccessPanel && (
+          <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {/* a) Private Group Code */}
+            <div className="glass-subtle rounded-xl border border-slate-200/60 p-3 space-y-2.5 dark:border-white/10">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                  {isSi ? 'පෞද්ගලික කණ්ඩායම් කේතය (Group Code)' : 'Private Group Code'}
+                </span>
+                {lb.activeGroupRoomId && (
+                  <span
+                    title={lb.activeGroupRoomId}
+                    className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"
+                  >
+                    SHA-256: {lb.activeGroupRoomId.slice(0, 18)}…
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                {isSi
+                  ? 'මිතුරන් සමඟ රහස් කේතයක් සාදා හෝ ඇතුළත් කර පෞද්ගලික P2P කාමරයට සම්බන්ධ වන්න.'
+                  : 'Create or paste a shared Group Code with friends to derive a private SHA-256 P2P room.'}
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <input
+                  type="text"
+                  value={roomCodeDraft}
+                  onChange={(e) => setRoomCodeDraft(e.target.value.slice(0, 64))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      applyRoomCode(roomCodeDraft);
+                    }
+                  }}
+                  placeholder={isSi ? 'උදා: AL-2027-SQUAD' : 'Enter or generate Group Code…'}
+                  className="min-w-0 flex-1 rounded-lg border border-slate-300/70 bg-white/80 px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:border-white/15 dark:bg-slate-950/60 dark:text-slate-100"
+                />
+                <button
+                  type="button"
+                  onClick={() => applyRoomCode(roomCodeDraft)}
+                  disabled={normalizeLeaderboardGroupCode(roomCodeDraft) === savedRoomCode}
+                  className="accent-btn rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-45"
+                >
+                  {savedRoomCode ? (isSi ? 'යාවත්කාලීන' : 'Update') : isSi ? 'එක්වන්න' : 'Join'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleGenerateRoomCode}
+                  className="glass-panel rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:brightness-110 dark:text-slate-200"
+                  title={isSi ? 'නව අහඹු කේතයක් සාදන්න' : 'Generate random private Group Code'}
+                >
+                  {isSi ? 'අහඹු කේතය' : 'New Code'}
+                </button>
+                {savedRoomCode && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        copyToken(
+                          'group_code',
+                          savedRoomCode,
+                          isSi ? 'කණ්ඩායම් කේතය පිටපත් කළා.' : 'Copied Private Group Code.'
+                        )
+                      }
+                      className="glass-panel inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200"
+                    >
+                      {copiedId === 'group_code' ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-500" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyRoomCode('')}
+                      className="glass-panel rounded-lg px-2 py-1.5 text-xs font-medium text-rose-600 hover:brightness-110 dark:text-rose-400"
+                    >
+                      {isSi ? 'ඉවත් වන්න' : 'Leave'}
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {/* Optional toggle to disable allowlist inside private group */}
+              <div className="flex items-center justify-between gap-3 border-t border-slate-200/60 pt-2.5 dark:border-white/10">
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
+                    {isSi
+                      ? 'විශ්වාසවන්ත මිතුරන් පමණක් (Allowlist)'
+                      : 'Known Peers Only (Allowlist)'}
+                  </div>
+                  <div className="text-[10px] leading-snug text-slate-500 dark:text-slate-400">
+                    {trustedOnly
+                      ? isSi
+                        ? 'පෙරනිමි: විශ්වාසවන්ත යතුරු හෝ සක්‍රීය කණ්ඩායමේ පීර් පමණක් පිළිගනී.'
+                        : 'Default ON: only accepts Trusted Peer Keys or active Group Code peers.'
+                      : isSi
+                        ? 'Allowlist අක්‍රීයයි: ඕනෑම අත්සන් කළ කණ්ඩායම් පැකට්ටුවක් පිළිගනී.'
+                        : 'Allowlist off: accepts all valid signed packets (e.g. inside a private group).'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={trustedOnly}
+                  onClick={toggleTrustedOnly}
+                  className={`shrink-0 rounded-lg border px-2.5 py-1 font-mono text-[10px] font-bold transition-colors ${
+                    trustedOnly
+                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      : 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                  }`}
+                >
+                  {trustedOnly ? (isSi ? 'සක්‍රීය (ON)' : 'ON (Default)') : isSi ? 'අක්‍රීය (OFF)' : 'OFF'}
+                </button>
+              </div>
+            </div>
+
+            {/* b) Own Peer Key + Trusted Friend Keys + Study Room shortcut */}
+            <div className="glass-subtle rounded-xl border border-slate-200/60 p-3 space-y-2.5 dark:border-white/10">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                  {isSi ? 'විශ්වාසවන්ත මිතුරු යතුරු (Peer Keys)' : 'Trusted Peer Allowlist'}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleTrustStudyRoomPeers}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                    bd.inRoom
+                      ? 'accent-btn'
+                      : 'glass-panel text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                  }`}
+                  title={
+                    bd.inRoom
+                      ? isSi
+                        ? 'වත්මන් Study Room හි සිටින මිතුරන් විශ්වාස කරන්න'
+                        : 'Trust all peers currently connected in your Study Room'
+                      : isSi
+                        ? 'Study Room කාමරයක සිටින විට එක් ක්ලික් කිරීමකින් මිතුරන් එක් කරන්න'
+                        : 'Join a Study Room to trust connected peers with one click'
+                  }
+                >
+                  <UserCheck className="h-3 w-3" />
+                  <span>
+                    {isSi
+                      ? `Study Room මිතුරන් එක් කරන්න${bd.inRoom ? ` (${bd.peers.length})` : ''}`
+                      : `Trust peers from current Study Room${bd.inRoom ? ` (${bd.peers.length})` : ''}`}
+                  </span>
+                </button>
+              </div>
+
+              {/* Your own Peer Key */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
+                  <span>{isSi ? 'ඔබේ Peer Key යතුර' : 'Your Peer Key'}</span>
+                  {lb.selfPubKey && (
+                    <span className="font-mono">{shortKeyFingerprint(lb.selfPubKey)}</span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    readOnly
+                    value={lb.selfPubKey || (isSi ? 'යතුර සකසමින්…' : 'Generating WebCrypto key…')}
+                    className="min-w-0 flex-1 rounded-lg border border-slate-300/70 bg-white/80 px-2.5 py-1.5 font-mono text-[11px] text-slate-700 dark:border-white/15 dark:bg-slate-950/60 dark:text-slate-300"
+                  />
+                  <button
+                    type="button"
+                    disabled={!lb.selfPubKey}
+                    onClick={() =>
+                      lb.selfPubKey &&
+                      copyToken(
+                        'self_key',
+                        lb.selfPubKey,
+                        isSi ? 'ඔබේ Peer Key පිටපත් කරන ලදී.' : 'Copied your Peer Key.'
+                      )
+                    }
+                    className="glass-panel inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 disabled:opacity-45 dark:text-slate-100"
+                  >
+                    {copiedId === 'self_key' ? (
+                      <Check className="h-3 w-3 text-emerald-500" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                    <span>{copiedId === 'self_key' ? (isSi ? 'පිටපත් විය' : 'Copied') : isSi ? 'පිටපත්' : 'Copy Key'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Paste Friend's Peer Key */}
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={friendKeyDraft}
+                  onChange={(e) => setFriendKeyDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addTrustedKey(friendKeyDraft);
+                    }
+                  }}
+                  placeholder={
+                    isSi
+                      ? 'මිතුරෙකුගේ Peer Key හෝ fingerprint අලවන්න…'
+                      : "Paste friend's Peer Key or fingerprint…"
+                  }
+                  className="min-w-0 flex-1 rounded-lg border border-slate-300/70 bg-white/80 px-2.5 py-1.5 font-mono text-[11px] text-slate-900 dark:border-white/15 dark:bg-slate-950/60 dark:text-slate-100"
+                />
+                <button
+                  type="button"
+                  disabled={!friendKeyDraft.trim()}
+                  onClick={() => addTrustedKey(friendKeyDraft)}
+                  className="accent-btn inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-45"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{isSi ? 'එක් කරන්න' : 'Add'}</span>
+                </button>
+              </div>
+
+              {trustedPeerKeys.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {trustedPeerKeys.map((key) => {
+                    const knownName =
+                      knownNameByKey.get(key) || knownNameByKey.get(shortKeyFingerprint(key));
+                    return (
+                      <span
+                        key={key}
+                        title={key}
+                        className="glass-panel inline-flex items-center gap-1.5 rounded-lg px-2 py-1 font-mono text-[10px] text-slate-700 dark:text-slate-200"
+                      >
+                        <ShieldCheck className="h-3 w-3 text-emerald-500" />
+                        {knownName && (
+                          <span className="font-sans font-semibold text-slate-900 dark:text-white">
+                            {knownName}
+                          </span>
+                        )}
+                        <span className="opacity-80">{shortKeyFingerprint(key)}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeTrustedKey(key)}
+                          aria-label={isSi ? 'ඉවත් කරන්න' : 'Remove trusted peer'}
+                          className="rounded p-0.5 text-slate-400 hover:text-rose-500"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                  {isSi
+                    ? 'තවම විශ්වාසවන්ත මිතුරු යතුරු එක් කර නැත.'
+                    : 'No trusted peer keys added yet.'}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
@@ -339,8 +844,8 @@ const LeaderboardPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
               <div className="muted-2xs">
                 {sharingEnabled
                   ? isSi
-                    ? 'තෝරාගත් කාණ්ඩ පමණක් P2P හරහා බෙදා ගැනේ.'
-                    : 'Only toggled categories are included in your signed leaderboard broadcast.'
+                    ? 'තෝරාගත් කාණ්ඩ පමණක් ඔබේ පෞද්ගලික කණ්ඩායම තුළ බෙදා ගැනේ.'
+                    : 'Only toggled categories are shared inside your active Private Group.'
                   : isSi
                     ? 'සියලු බෙදාගැනීම් විරාම ගන්වා ඇත — ඔබේ සංඛ්‍යා කිසිවෙකුට නොයවයි.'
                     : 'All sharing is off — your numbers stay strictly private on your device.'}
@@ -478,6 +983,7 @@ const LeaderboardPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
               {sortedEntries.map((entry, idx) => {
                 const bucket = entry.buckets[uiState.timeframe];
                 const isTop1 = idx === 0 && getBucketSortValue(entry, uiState.timeframe, uiState.sortBy) !== null;
+                const peerTrusted = entry.isSelf || isTrustedPeerKey(entry.pubKey, trustedPeerKeys);
                 const hiddenCell = (
                   <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 dark:text-slate-500">
                     <EyeOff className="h-3 w-3" />
@@ -533,6 +1039,16 @@ const LeaderboardPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
                                 <ShieldCheck className="h-3 w-3" />
                               </span>
                             )}
+                            {!entry.isSelf && !peerTrusted && (
+                              <button
+                                type="button"
+                                onClick={() => addTrustedKey(entry.pubKey)}
+                                className="glass-subtle rounded px-1.5 py-0.5 text-[10px] font-semibold accent-text hover:brightness-110"
+                                title={isSi ? 'විශ්වාසවන්ත ලැයිස්තුවට එක් කරන්න' : 'Pin key to Trusted Peers allowlist'}
+                              >
+                                + {isSi ? 'විශ්වාස කරන්න' : 'Trust'}
+                              </button>
+                            )}
                           </div>
                           <div className="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400">
                             {entry.trackNote && <span className="truncate max-w-[160px]">{entry.trackNote}</span>}
@@ -572,6 +1088,13 @@ const LeaderboardPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
             </tbody>
           </table>
         </div>
+        {sortedEntries.length <= 1 && (
+          <div className="border-t border-slate-200/50 px-4 py-2.5 text-[11px] text-slate-500 dark:border-white/10 dark:text-slate-400">
+            {isSi
+              ? 'දැනට ඔබේ දේශීය වාර්තාව පමණක් පෙන්වයි. මිතුරන් සමඟ සැසඳීමට ඉහතින් පෞද්ගලික කණ්ඩායම් කේතයක් ඇතුළත් කරන්න හෝ මිතුරෙකුගේ Peer Key එක් කරන්න.'
+              : 'Showing your local logbook only. Share a Private Group Code or add a friend’s Peer Key above to compare stats with known peers.'}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -581,20 +1104,23 @@ export const leaderboardToolPlugin: ToolPlugin = {
   id: 'leaderboard',
   name: 'Peer Leaderboard',
   shortName: 'Leaderboard',
-  subtitle: 'Tamper-resistant P2P rankings with opt-in privacy',
+  subtitle: 'Known-peers P2P rankings with private group codes',
   description:
-    'Compare daily, weekly, and monthly study progress across signed peer logbooks cached offline.',
+    'Compare daily, weekly, and monthly study progress exclusively with trusted peers and private group codes.',
   category: 'social',
   icon: Trophy,
   defaultEnabled: true,
   getStatus: (ctx) => {
     const peerCount = Math.max(0, ctx.leaderboard.entries.length - 1);
-    const sharing = hasAnyLeaderboardSharing(
-      sanitizeLeaderboardPrivacy(ctx.db.leaderboardPrivacy)
-    );
+    const hasPrivateGroup = Boolean(ctx.leaderboard.activeGroupRoomId);
     return {
-      label: sharing ? `${peerCount} peers · Sharing` : `${peerCount} peers · Private`,
-      active: ctx.leaderboard.connectedPeerCount > 0 || sharing,
+      label:
+        peerCount > 0
+          ? `${peerCount} peers`
+          : hasPrivateGroup
+            ? 'Private group'
+            : 'Known peers only',
+      active: ctx.leaderboard.connectedPeerCount > 0 || hasPrivateGroup,
     };
   },
   render: (ctx) => <LeaderboardPanel ctx={ctx} />,

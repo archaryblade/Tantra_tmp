@@ -268,6 +268,33 @@ export const MOODIST_SOUNDS: MoodistSoundMeta[] = [
   },
 ];
 
+export const MOODIST_SOUND_FILES: Record<MoodistSoundId, string> = {
+  rain: 'rain.mp3',
+  heavy_rain: 'heavy_rain.mp3',
+  thunder: 'thunder.mp3',
+  wind: 'wind.mp3',
+  forest: 'forest.mp3',
+  fireplace: 'fireplace.mp3',
+  river: 'river.mp3',
+  waves: 'waves.mp3',
+  underwater: 'underwater.mp3',
+  cafe: 'cafe.mp3',
+  library: 'library.mp3',
+  keyboard: 'keyboard.mp3',
+  clock: 'clock.mp3',
+  train: 'train.mp3',
+  airplane: 'airplane.mp3',
+  fan: 'fan.mp3',
+  crickets: 'crickets.mp3',
+  birds: 'birds.mp3',
+  frogs: 'frogs.mp3',
+  white_noise: 'white_noise.mp3',
+  pink_noise: 'pink_noise.mp3',
+  brown_noise: 'brown_noise.mp3',
+  wind_chimes: 'wind_chimes.mp3',
+  singing_bowl: 'singing_bowl.mp3',
+};
+
 export const DEFAULT_SOUND_VOLUMES: MoodistSoundVolumes = MOODIST_SOUNDS.reduce(
   (acc, s) => {
     acc[s.id] = 0;
@@ -765,6 +792,106 @@ function buildMoodistSoundNode(
   };
 }
 
+function buildMoodistAudioLayer(
+  ctx: AudioContext,
+  key: MoodistSoundId,
+  dest: AudioNode
+): LayerNodes {
+  const layerGain = ctx.createGain();
+  layerGain.gain.value = 0;
+  layerGain.connect(dest);
+
+  let disposed = false;
+  let fallbackNode: LayerNodes | null = null;
+  let audio: HTMLAudioElement | null = null;
+  let mediaSource: MediaElementAudioSourceNode | null = null;
+
+  const activateFallback = () => {
+    if (disposed || fallbackNode) return;
+    try {
+      audio?.pause();
+    } catch {
+      // ignore
+    }
+    try {
+      mediaSource?.disconnect();
+    } catch {
+      // ignore
+    }
+    fallbackNode = buildMoodistSoundNode(ctx, key, layerGain);
+    fallbackNode.gain.gain.value = 1;
+  };
+
+  const fileName = MOODIST_SOUND_FILES[key];
+  if (
+    typeof Audio !== 'undefined' &&
+    fileName &&
+    typeof ctx.createMediaElementSource === 'function'
+  ) {
+    try {
+      const el = new Audio();
+      el.loop = true;
+      el.preload = 'none';
+      el.src = `./sounds/${fileName}`;
+      el.addEventListener('error', activateFallback, { once: true });
+
+      const source = ctx.createMediaElementSource(el);
+      source.connect(layerGain);
+      audio = el;
+      mediaSource = source;
+
+      const playPromise = el.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        void playPromise.catch((err: unknown) => {
+          if (disposed) return;
+          const errName = (err as { name?: string } | null)?.name;
+          if (errName === 'AbortError') return;
+          activateFallback();
+        });
+      }
+    } catch {
+      activateFallback();
+    }
+  } else {
+    activateFallback();
+  }
+
+  return {
+    gain: layerGain,
+    cleanup: () => {
+      disposed = true;
+      if (fallbackNode) {
+        fallbackNode.cleanup();
+        fallbackNode = null;
+      }
+      if (mediaSource) {
+        try {
+          mediaSource.disconnect();
+        } catch {
+          // ignore
+        }
+        mediaSource = null;
+      }
+      if (audio) {
+        try {
+          audio.removeEventListener('error', activateFallback);
+          audio.pause();
+          audio.removeAttribute('src');
+          audio.load();
+        } catch {
+          // ignore
+        }
+        audio = null;
+      }
+      try {
+        layerGain.disconnect();
+      } catch {
+        // ignore
+      }
+    },
+  };
+}
+
 function buildBinauralNodes(
   ctx: AudioContext,
   preset: BinauralPresetMeta,
@@ -1023,7 +1150,7 @@ export function useStudyAudioTools(options?: { bundleTimerActive?: boolean }): S
       syncMasterGain(masterVolRef.current, sleepRemainingRef.current, sleepTotalSecRef.current);
       let node = soundNodesRef.current[key];
       if (!node) {
-        node = buildMoodistSoundNode(ctx, key, master);
+        node = buildMoodistAudioLayer(ctx, key, master);
         soundNodesRef.current[key] = node;
       }
       const meta = MOODIST_SOUNDS.find((m) => m.id === key);

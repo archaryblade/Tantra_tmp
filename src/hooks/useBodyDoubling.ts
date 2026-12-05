@@ -19,7 +19,7 @@ import {
 } from 'trystero';
 import { clamp } from '../lib/math.ts';
 import { readJSON, writeJSON } from '../lib/safeStorage.ts';
-import { pushEventLog, verifySignedAuditProof } from '../lib/trustAndGraph.ts';
+import { getOrCreateSigningIdentity, pushEventLog, verifySignedAuditProof } from '../lib/trustAndGraph.ts';
 import { CURATED_STUDY_MUSIC_TRACKS, parseYouTubeInput } from '../lib/youtube.ts';
 import type {
   BodyDoublingController,
@@ -60,6 +60,7 @@ interface UserPresence {
   goal: string;
   subject: string;
   verifiedEvents: number;
+  signingPubKey?: string;
 }
 
 interface SyncedYtTrack {
@@ -399,6 +400,7 @@ export function useBodyDoubling(): BodyDoublingController {
   const peerAuditRef = useRef<Map<string, PeerAuditVerification>>(new Map());
   const auditProofSupplierRef = useRef<(() => string) | null>(null);
   const verifiedEventsCountRef = useRef<number>(0);
+  const signingPubKeyRef = useRef<string | null>(null);
 
   const localStreamRef = useRef<MediaStream | null>(null);
   const modeRef = useRef<BodyDoublingMode>(mode);
@@ -539,6 +541,10 @@ export function useBodyDoubling(): BodyDoublingController {
         hasAudio,
         hasVideo: false,
         remoteStream: stream,
+        signingPubKey:
+          typeof presence?.signingPubKey === 'string' && presence.signingPubKey.trim()
+            ? presence.signingPubKey.trim()
+            : undefined,
         auditVerification: peerAuditRef.current.get(peerId) || { status: 'idle' },
       };
     });
@@ -567,6 +573,7 @@ export function useBodyDoubling(): BodyDoublingController {
         goal: studyGoalRef.current.slice(0, 120),
         subject: studySubjectRef.current.slice(0, 40),
         verifiedEvents: verifiedEventsCountRef.current,
+        ...(signingPubKeyRef.current ? { signingPubKey: signingPubKeyRef.current } : {}),
         ...patch,
       };
       void ps.set(next).catch((err) => {
@@ -575,6 +582,20 @@ export function useBodyDoubling(): BodyDoublingController {
     },
     []
   );
+
+  useEffect(() => {
+    let active = true;
+    void getOrCreateSigningIdentity().then((id) => {
+      if (!active || !id) return;
+      signingPubKeyRef.current = id.pubKeyB64;
+      if (presenceStateRef.current) {
+        syncLocalPresence({ signingPubKey: id.pubKeyB64 });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [syncLocalPresence]);
 
   const updateMyPresence = useCallback(
     (patch: { goal?: string; subject?: string; verifiedEvents?: number }) => {
@@ -814,6 +835,7 @@ export function useBodyDoubling(): BodyDoublingController {
             goal: studyGoalRef.current,
             subject: studySubjectRef.current,
             verifiedEvents: verifiedEventsCountRef.current,
+            ...(signingPubKeyRef.current ? { signingPubKey: signingPubKeyRef.current } : {}),
           },
           { roles: '*' }
         );

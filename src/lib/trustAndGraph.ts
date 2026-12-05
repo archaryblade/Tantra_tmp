@@ -1,6 +1,7 @@
 import type { AuditChainEntry, PlanConfig, UnifiedUnit, WorklogDB } from '../types.ts';
 import { addDays, parseDateKey, nowMs, nowDate } from './time.ts';
 import { readJSON, writeJSON } from './safeStorage.ts';
+import { normalizeSubjectId } from './studyEngine.ts';
 
 const KEYPAIR_STORAGE_KEY = 'learnos_audit_keypair_v1';
 
@@ -455,7 +456,8 @@ export function buildSyllabusPrerequisiteGraph(
   unitDone: Record<string, boolean>,
   subject: UnifiedUnit['subject']
 ): { nodes: GraphNode[]; edges: GraphEdge[]; criticalIds: string[] } {
-  const scoped = units.filter((u) => u.subject === subject).slice(0, 12);
+  const normTarget = normalizeSubjectId(subject);
+  const scoped = units.filter((u) => normalizeSubjectId(u.subject) === normTarget).slice(0, 12);
   if (scoped.length === 0) return { nodes: [], edges: [], criticalIds: [] };
 
   // Sequential study-order backbone + skip-ahead pacing links across syllabus order

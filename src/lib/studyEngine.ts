@@ -173,45 +173,52 @@ export const HOBBY_PRESETS: Array<{ title: string; durationMin: number; preferre
   { title: 'Photography / Design', durationMin: 60, preferredWindow: 'afternoon' },
 ];
 
-export const SUBJECT_PRESETS_BY_TRACK: Record<string, Array<{ id: string; name: string }>> = {
+export interface SubjectPresetItem {
+  id: string;
+  name: string;
+  optional?: boolean;
+}
+
+export const SUBJECT_PRESETS_BY_TRACK: Record<string, SubjectPresetItem[]> = {
   ol: [
     { id: 'Mathematics', name: 'Mathematics' },
     { id: 'Science', name: 'Science' },
     { id: 'English', name: 'English' },
     { id: 'History', name: 'History' },
-    { id: 'ict', name: 'ICT' },
-    { id: 'Commerce', name: 'Business & Accounting' },
+    { id: 'ict', name: 'ICT', optional: true },
+    { id: 'Commerce', name: 'Business & Accounting', optional: true },
   ],
   al_physical_science: [
     { id: 'maths', name: 'Combined Mathematics' },
     { id: 'physics', name: 'Physics' },
     { id: 'chemistry', name: 'Chemistry' },
-    { id: 'ict', name: 'ICT (IT)' },
+    { id: 'ict', name: 'ICT (Alternative / Non-Stream Elective)', optional: true },
   ],
   al_bio_science: [
-    { id: 'Biology', name: 'Biology' },
+    { id: 'biology', name: 'Biology' },
     { id: 'chemistry', name: 'Chemistry' },
     { id: 'physics', name: 'Physics' },
-    { id: 'Agriculture', name: 'Agricultural Science' },
+    { id: 'agriculture', name: 'Agricultural Science', optional: true },
   ],
   al_commerce: [
-    { id: 'Accounting', name: 'Accounting' },
-    { id: 'Business Studies', name: 'Business Studies' },
-    { id: 'Economics', name: 'Economics' },
-    { id: 'ict', name: 'ICT' },
+    { id: 'accounting', name: 'Accounting' },
+    { id: 'business_studies', name: 'Business Studies' },
+    { id: 'economics', name: 'Economics' },
+    { id: 'ict', name: 'ICT', optional: true },
   ],
   al_technology: [
-    { id: 'Engineering Tech', name: 'Engineering Technology' },
-    { id: 'Science for Tech', name: 'Science for Technology' },
-    { id: 'Bio-Systems Tech', name: 'Bio-Systems Technology' },
+    { id: 'engineering_tech', name: 'Engineering Technology' },
+    { id: 'biosystems_tech', name: 'Bio-Systems Technology' },
+    { id: 'science_for_tech', name: 'Science for Technology' },
     { id: 'ict', name: 'ICT' },
   ],
   al_arts: [
-    { id: 'Economics', name: 'Economics' },
-    { id: 'Political Science', name: 'Political Science' },
-    { id: 'Logic', name: 'Logic & Scientific Method' },
-    { id: 'Geography', name: 'Geography' },
-    { id: 'English Literature', name: 'English Literature' },
+    { id: 'economics', name: 'Economics' },
+    { id: 'political_science', name: 'Political Science' },
+    { id: 'logic', name: 'Logic & Scientific Method' },
+    { id: 'geography', name: 'Geography' },
+    { id: 'english_lit', name: 'English Literature' },
+    { id: 'ict', name: 'ICT', optional: true },
   ],
   university: [
     { id: 'Core Major', name: 'Core Major Module' },
@@ -231,6 +238,79 @@ export const SUBJECT_PRESETS_BY_TRACK: Record<string, Array<{ id: string; name: 
     { id: 'Language / Reading', name: 'Theory & Reading' },
   ],
 };
+
+export const BUILTIN_AL_SUBJECT_IDS = new Set<string>([
+  'maths',
+  'physics',
+  'chemistry',
+  'ict',
+  'biology',
+  'agriculture',
+  'accounting',
+  'business_studies',
+  'economics',
+  'engineering_tech',
+  'biosystems_tech',
+  'science_for_tech',
+  'political_science',
+  'logic',
+  'geography',
+  'english_lit',
+]);
+
+const SUBJECT_ID_ALIASES: Record<string, string> = {
+  math: 'maths',
+  maths: 'maths',
+  combined_maths: 'maths',
+  'combined maths': 'maths',
+  'combined mathematics': 'maths',
+  phys: 'physics',
+  physics: 'physics',
+  chem: 'chemistry',
+  chemistry: 'chemistry',
+  ict: 'ict',
+  'ict (it)': 'ict',
+  'information technology': 'ict',
+  'information & communication technology': 'ict',
+  bio: 'biology',
+  biology: 'biology',
+  agri: 'agriculture',
+  agriculture: 'agriculture',
+  'agricultural science': 'agriculture',
+  acc: 'accounting',
+  accounting: 'accounting',
+  bs: 'business_studies',
+  business_studies: 'business_studies',
+  'business studies': 'business_studies',
+  econ: 'economics',
+  economics: 'economics',
+  et: 'engineering_tech',
+  engineering_tech: 'engineering_tech',
+  'engineering tech': 'engineering_tech',
+  'engineering technology': 'engineering_tech',
+  bst: 'biosystems_tech',
+  biosystems_tech: 'biosystems_tech',
+  'bio-systems tech': 'biosystems_tech',
+  'bio-systems technology': 'biosystems_tech',
+  'biosystems technology': 'biosystems_tech',
+  sft: 'science_for_tech',
+  science_for_tech: 'science_for_tech',
+  'science for tech': 'science_for_tech',
+  'science for technology': 'science_for_tech',
+  political_science: 'political_science',
+  'political science': 'political_science',
+  logic: 'logic',
+  'logic & scientific method': 'logic',
+  geography: 'geography',
+  english_lit: 'english_lit',
+  'english literature': 'english_lit',
+};
+
+export function normalizeSubjectId(idOrName: string): string {
+  const trimmed = String(idOrName || '').trim();
+  if (!trimmed) return '';
+  return SUBJECT_ID_ALIASES[trimmed.toLowerCase()] || trimmed;
+}
 
 export function getTrainingCategoryForStyle(style: BodyTrainingStyle): CategoryId {
   return style === 'cardio_run' || style === 'mobility_yoga' ? 'walk' : 'vtaper';
@@ -297,11 +377,28 @@ export function getWakeMinForTrack(track: TrackType, db?: WorklogDB): number {
   return track === 'class' ? 255 : 345;
 }
 
+const CANONICAL_DISPLAY_NAMES: Record<string, string> = {
+  maths: 'Combined Maths',
+  physics: 'Physics',
+  chemistry: 'Chemistry',
+  ict: 'ICT',
+  biology: 'Biology',
+  agriculture: 'Agricultural Science',
+  accounting: 'Accounting',
+  business_studies: 'Business Studies',
+  economics: 'Economics',
+  engineering_tech: 'Engineering Technology',
+  biosystems_tech: 'Bio-Systems Technology',
+  science_for_tech: 'Science for Technology',
+  political_science: 'Political Science',
+  logic: 'Logic & Scientific Method',
+  geography: 'Geography',
+  english_lit: 'English Literature',
+};
+
 export function getSubjectDisplayName(idOrName: string, db?: WorklogDB): string {
-  if (idOrName === 'maths' || idOrName === 'combined_maths') return 'Combined Maths';
-  if (idOrName === 'physics') return 'Physics';
-  if (idOrName === 'chemistry') return 'Chemistry';
-  if (idOrName === 'ict') return 'ICT';
+  const norm = normalizeSubjectId(idOrName);
+  if (CANONICAL_DISPLAY_NAMES[norm]) return CANONICAL_DISPLAY_NAMES[norm];
   const custom = db?.academicProfile?.customSubjects?.find(
     (c) => c.id.toLowerCase() === idOrName.toLowerCase() || c.name.toLowerCase() === idOrName.toLowerCase()
   );
@@ -980,11 +1077,8 @@ const NON_STUDY_SUBJECTS = new Set([
 ]);
 
 function normalizeSubjName(rawName: string, db: WorklogDB): string {
-  const low = rawName.trim().toLowerCase();
-  if (low === 'maths' || low === 'combined maths' || low === 'combined mathematics') return 'Combined Maths';
-  if (low === 'physics') return 'Physics';
-  if (low === 'chemistry') return 'Chemistry';
-  if (low === 'ict') return 'ICT';
+  const norm = normalizeSubjectId(rawName);
+  if (CANONICAL_DISPLAY_NAMES[norm]) return CANONICAL_DISPLAY_NAMES[norm];
   return getSubjectDisplayName(rawName, db);
 }
 
@@ -1527,7 +1621,7 @@ export function rankTopicsByMarksPerHour(
   db: WorklogDB,
   plan: PlanConfig,
   opts: {
-    subject?: 'maths' | 'physics' | 'chemistry' | 'all';
+    subject?: string;
     highYieldOnly?: boolean;
     todayKey?: string;
   } = {}
@@ -1535,15 +1629,17 @@ export function rankTopicsByMarksPerHour(
   const today = opts.todayKey || getTodayKey();
   const now = nowMs();
   const activeSubjects = db.academicProfile?.setupCompleted
-    ? db.academicProfile.subjects.map((s) => (s === 'combined_maths' ? 'maths' : s))
+    ? db.academicProfile.subjects.map((s) => normalizeSubjectId(s))
     : ['maths', 'physics', 'chemistry'];
   const mathsPart = db.academicProfile?.mathsPart || 'all';
   const highYieldOnly = opts.highYieldOnly ?? Boolean(db.routineBlueprint?.highYieldOnly);
+  const filterSubj = opts.subject && opts.subject !== 'all' ? normalizeSubjectId(opts.subject) : null;
 
   const scopedUnits = plan.units.filter((u) => {
-    if (opts.subject && opts.subject !== 'all' && u.subject !== opts.subject) return false;
-    if (!activeSubjects.includes(u.subject)) return false;
-    if (u.subject === 'maths' && mathsPart !== 'all' && u.part && u.part !== mathsPart) return false;
+    const unitSubj = normalizeSubjectId(u.subject);
+    if (filterSubj && unitSubj !== filterSubj) return false;
+    if (!activeSubjects.includes(unitSubj)) return false;
+    if (unitSubj === 'maths' && mathsPart !== 'all' && u.part && u.part !== mathsPart) return false;
     return true;
   });
 
@@ -1808,15 +1904,10 @@ export function rankTopicsByMarksPerHour(
   // Safeguard 1: 7-Day Subject-Balance Floor (< 20% of recent 7d hours outside deep_focus override)
   const todayFocus = db.days?.[today]?.focus || db.focus || 'deep_focus';
   if ((!opts.subject || opts.subject === 'all') && todayFocus !== 'deep_focus') {
-    const coreActive = (['maths', 'physics', 'chemistry'] as const).filter((s) =>
-      activeSubjects.includes(s)
-    );
+    const subjectsInScope = Array.from(new Set(scopedUnits.map((u) => normalizeSubjectId(u.subject))));
+    const coreActive = subjectsInScope.filter((s) => activeSubjects.includes(s));
     if (coreActive.length >= 2) {
-      const sec7d: Record<'maths' | 'physics' | 'chemistry', number> = {
-        maths: 0,
-        physics: 0,
-        chemistry: 0,
-      };
+      const sec7d: Record<string, number> = Object.fromEntries(coreActive.map((s) => [s, 0]));
       const windowStart = addDays(today, -6);
       for (const [dk, dayRec] of Object.entries(db.days || {})) {
         if (dk < windowStart || dk > today) continue;
@@ -1834,20 +1925,27 @@ export function rankTopicsByMarksPerHour(
           }
           const catSubj = plan.categories[b.cat]?.subj;
           const unitSubj = b.unit ? plan.units.find((x) => x.id === b.unit)?.subject : undefined;
-          const sKey = unitSubj || (catSubj === 'maths' || catSubj === 'physics' || catSubj === 'chemistry' ? catSubj : undefined);
-          if (sKey) {
+          const customSubj = b.customSubject ? normalizeSubjectId(b.customSubject) : undefined;
+          const sKey = unitSubj
+            ? normalizeSubjectId(unitSubj)
+            : customSubj && customSubj in sec7d
+              ? customSubj
+              : catSubj && catSubj in sec7d
+                ? catSubj
+                : undefined;
+          if (sKey && sKey in sec7d) {
             sec7d[sKey] += getBlockEffectiveSec(b);
           }
         }
       }
-      const total7dSec = coreActive.reduce((acc, s) => acc + sec7d[s], 0);
+      const total7dSec = coreActive.reduce((acc, s) => acc + (sec7d[s] || 0), 0);
       if (total7dSec > 0) {
         const preSorted = [...ranked].sort(
           (a, b) => b.score - a.score || b.marksPerHour - a.marksPerHour || a.unitId.localeCompare(b.unitId)
         );
         for (const s of coreActive) {
-          if (sec7d[s] / total7dSec < 0.2) {
-            const topForSubj = preSorted.find((r) => r.subject === s);
+          if ((sec7d[s] || 0) / total7dSec < 0.2) {
+            const topForSubj = preSorted.find((r) => normalizeSubjectId(r.subject) === s);
             if (topForSubj) {
               topForSubj.score = Number((topForSubj.score + 30).toFixed(2));
               topForSubj.subjectFloorBoostApplied = true;
@@ -2040,7 +2138,7 @@ export function computeSubjectMarkProjections(
 
   const rawSubjs =
     db.academicProfile?.setupCompleted && db.academicProfile.subjects.length > 0
-      ? db.academicProfile.subjects.map((s) => (s === 'combined_maths' ? 'maths' : s))
+      ? db.academicProfile.subjects.map((s) => normalizeSubjectId(s))
       : ['maths', 'physics', 'chemistry'];
   const uniqueSubjs = Array.from(new Set(rawSubjs));
   const perSubjectAvailHours = Number(
@@ -2054,7 +2152,8 @@ export function computeSubjectMarkProjections(
       if (b.status !== 'completed' && b.status !== 'missed') continue;
       if (b.cat === 'adaptive_buffer' || b.cat === 'free_time' || b.cat === 'hobby' || b.cat === 'vtaper' || b.cat === 'walk') continue;
       const catSubj = plan.categories[b.cat]?.subj;
-      const key = (b.customSubject || catSubj || 'general').toLowerCase();
+      const unitSubj = b.unit ? plan.units.find((u) => u.id === b.unit)?.subject : undefined;
+      const key = normalizeSubjectId(b.customSubject || unitSubj || catSubj || 'general').toLowerCase();
       const cur = adherenceBySubj.get(key) || { done: 0, missed: 0 };
       if (b.status === 'completed') cur.done += 1;
       else cur.missed += 1;
@@ -2063,26 +2162,26 @@ export function computeSubjectMarkProjections(
   }
 
   return uniqueSubjs.map((subj) => {
-    const subjLower = subj.toLowerCase();
+    const subjLower = normalizeSubjectId(subj).toLowerCase();
     const marksSamples: number[] = [];
 
     // 1. unitMarks
     for (const u of plan.units) {
-      if (u.subject !== subjLower) continue;
+      if (normalizeSubjectId(u.subject).toLowerCase() !== subjLower) continue;
       const st = calcUnitStats(db, u.id);
       const tot = st.mt + st.st + st.etot;
       if (tot > 0) marksSamples.push(Math.round(((st.mg + st.sg + st.eg) / tot) * 100));
     }
     // 2. paperAttempts
     for (const pa of db.paperAttempts || []) {
-      const s = pa.subject.toLowerCase();
+      const s = normalizeSubjectId(pa.subject).toLowerCase();
       if ((s === subjLower || (subjLower === 'maths' && s.includes('math'))) && pa.totalMax > 0) {
         marksSamples.push(Math.round((pa.totalGot / pa.totalMax) * 100));
       }
     }
     // 3. mockExamResults
     for (const mr of db.mockExamResults || []) {
-      const s = mr.subject.toLowerCase();
+      const s = normalizeSubjectId(mr.subject).toLowerCase();
       if (s === subjLower || (subjLower === 'maths' && s.includes('math'))) {
         marksSamples.push(mr.pct);
       }
@@ -2096,14 +2195,14 @@ export function computeSubjectMarkProjections(
             ? tt.physics
             : subjLower === 'chemistry'
               ? tt.chemistry
-              : tt.customSubjects?.find((c) => c.name.toLowerCase() === subjLower);
+              : tt.customSubjects?.find((c) => normalizeSubjectId(c.name).toLowerCase() === subjLower);
       if (slot && slot.total > 0) {
         marksSamples.push(Math.round((slot.got / slot.total) * 100));
       }
     }
     // 5. paperClasses
     for (const pc of db.paperClasses || []) {
-      const s = (pc.customSubject || pc.subject).toLowerCase();
+      const s = normalizeSubjectId(pc.customSubject || pc.subject).toLowerCase();
       if (s === subjLower || (subjLower === 'maths' && s.includes('math'))) {
         for (const e of pc.entries || []) {
           if (e.total > 0) marksSamples.push(Math.round((e.got / e.total) * 100));
@@ -2123,10 +2222,7 @@ export function computeSubjectMarkProjections(
     const sleepConsistencyPct = sleepStats.consistencyPct;
 
     const unitRanks = rankTopicsByMarksPerHour(db, plan, {
-      subject:
-        subjLower === 'maths' || subjLower === 'physics' || subjLower === 'chemistry'
-          ? subjLower
-          : undefined,
+      subject: subjLower,
       todayKey: today,
     });
     const subjHoursNeeded =

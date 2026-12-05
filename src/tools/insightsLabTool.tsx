@@ -60,7 +60,9 @@ const InsightsLabPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
       if (b.cat.startsWith('chem')) return 'chemistry';
       if (b.unit) {
         const u = ctx.plan.units.find((x) => x.id === b.unit);
-        if (u) return u.subject;
+        if (u && (u.subject === 'maths' || u.subject === 'physics' || u.subject === 'chemistry')) {
+          return u.subject;
+        }
       }
       const txt = `${b.customSubject || ''} ${b.title}`.toLowerCase();
       if (txt.includes('math')) return 'maths';

@@ -66,16 +66,91 @@ export const CM_TO_NIE_MAP: Record<string, string[]> = {
 };
 
 interface RawSyllabusUnit {
-  id: string;
-  title: string;
-  periods: number;
-  levels: SyllabusLevel[];
+  id?: string;
+  unit_id?: string;
+  title?: string;
+  unit_title?: string;
+  periods?: number;
+  total_periods?: number;
+  levels?: SyllabusLevel[];
 }
 
 export interface RawSyllabus {
+  meta?: unknown;
   physics?: { units: RawSyllabusUnit[] };
   chemistry?: { units: RawSyllabusUnit[] };
   maths?: { units: RawSyllabusUnit[] };
+  [subjectKey: string]: { units: RawSyllabusUnit[] } | unknown;
+}
+
+const SYLLABUS_SUBJECT_ALIASES: Record<string, string> = {
+  math: 'maths',
+  maths: 'maths',
+  combined_maths: 'maths',
+  'combined maths': 'maths',
+  'combined mathematics': 'maths',
+  phys: 'physics',
+  physics: 'physics',
+  chem: 'chemistry',
+  chemistry: 'chemistry',
+  ict: 'ict',
+  'ict (it)': 'ict',
+  'information technology': 'ict',
+  bio: 'biology',
+  biology: 'biology',
+  agri: 'agriculture',
+  agriculture: 'agriculture',
+  'agricultural science': 'agriculture',
+  acc: 'accounting',
+  accounting: 'accounting',
+  bs: 'business_studies',
+  business_studies: 'business_studies',
+  'business studies': 'business_studies',
+  econ: 'economics',
+  economics: 'economics',
+  et: 'engineering_tech',
+  engineering_tech: 'engineering_tech',
+  'engineering tech': 'engineering_tech',
+  'engineering technology': 'engineering_tech',
+  bst: 'biosystems_tech',
+  biosystems_tech: 'biosystems_tech',
+  'bio-systems tech': 'biosystems_tech',
+  'bio-systems technology': 'biosystems_tech',
+  'biosystems technology': 'biosystems_tech',
+  sft: 'science_for_tech',
+  science_for_tech: 'science_for_tech',
+  'science for tech': 'science_for_tech',
+  'science for technology': 'science_for_tech',
+  political_science: 'political_science',
+  'political science': 'political_science',
+  logic: 'logic',
+  'logic & scientific method': 'logic',
+  geography: 'geography',
+  english_lit: 'english_lit',
+  'english literature': 'english_lit',
+};
+
+function normalizeSyllabusSubjectKey(raw: string): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  return SYLLABUS_SUBJECT_ALIASES[trimmed.toLowerCase()] || trimmed;
+}
+
+export function getRawSyllabusSubjectBuckets(
+  rawSyllabus: unknown
+): Array<{ subjectKey: string; units: RawSyllabusUnit[] }> {
+  if (!isPlainObject(rawSyllabus)) return [];
+  const buckets: Array<{ subjectKey: string; units: RawSyllabusUnit[] }> = [];
+  for (const [key, val] of Object.entries(rawSyllabus)) {
+    if (key === 'meta') continue;
+    if (isPlainObject(val) && Array.isArray(val.units)) {
+      buckets.push({
+        subjectKey: key,
+        units: val.units as RawSyllabusUnit[],
+      });
+    }
+  }
+  return buckets;
 }
 
 function cleanPdfNoise(text: string): string {
@@ -202,7 +277,7 @@ export function unifySyllabusUnits(
   planUnits: Array<{
     id: string;
     code: string;
-    subject: 'maths' | 'physics' | 'chemistry';
+    subject: string;
     part?: 'pure' | 'applied';
     title: string;
     periods: number;
@@ -211,17 +286,21 @@ export function unifySyllabusUnits(
     examRole?: 'compulsory_core' | 'essay_choice' | 'mixed';
     isPractical?: boolean;
   }>,
-  rawSyllabus: RawSyllabus
+  rawSyllabus: RawSyllabus,
+  options?: { includeExtraSubjects?: boolean }
 ): UnifiedUnit[] {
   const byId = new Map<string, RawSyllabusUnit>();
-  for (const subjKey of ['physics', 'chemistry', 'maths'] as const) {
-    const list = rawSyllabus?.[subjKey]?.units || [];
+  const buckets = getRawSyllabusSubjectBuckets(rawSyllabus);
+  for (const { units: list } of buckets) {
     for (const u of list) {
-      byId.set(u.id, u);
+      const uid = typeof u?.id === 'string' && u.id.trim() ? u.id.trim() : typeof u?.unit_id === 'string' ? u.unit_id.trim() : '';
+      if (u && uid) {
+        byId.set(uid, u);
+      }
     }
   }
 
-  return planUnits.map((pu) => {
+  const unified = planUnits.map((pu) => {
     const nieIds = pu.subject === 'maths' ? CM_TO_NIE_MAP[pu.id] || [] : [pu.id];
     const levels: SyllabusLevel[] = [];
     const seenLevels = new Set<string>();
@@ -248,6 +327,24 @@ export function unifySyllabusUnits(
       levels,
     });
   });
+
+  if (options?.includeExtraSubjects) {
+    const coveredSubjects = new Set(unified.map((u) => normalizeSyllabusSubjectKey(u.subject)));
+    const existingIds = new Set(unified.map((u) => u.id));
+    for (const { subjectKey, units: list } of buckets) {
+      const normSubj = normalizeSyllabusSubjectKey(subjectKey);
+      if (coveredSubjects.has(normSubj)) continue;
+      const synthesized = synthesizeUnitsFromRawSyllabus({ [subjectKey]: { units: list } });
+      for (const u of synthesized) {
+        if (!existingIds.has(u.id)) {
+          existingIds.add(u.id);
+          unified.push(u);
+        }
+      }
+    }
+  }
+
+  return unified;
 }
 
 export function resolveUnitByText(
@@ -471,6 +568,7 @@ export function createEmptyWorklogDb(): WorklogDB {
     termTests: [],
     sprint: { tags: {} },
     examCampaigns: [],
+    leaderboardTrustedOnly: true,
   };
 }
 
@@ -478,44 +576,77 @@ function isPlainObject(val: unknown): val is Record<string, unknown> {
   return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
 }
 
-function formatUnitCodeFromId(id: string, subject: 'physics' | 'chemistry' | 'maths', index: number): string {
+const SUBJECT_CODE_PREFIX: Record<string, string> = {
+  physics: 'Physics',
+  chemistry: 'Chem',
+  biology: 'Biology',
+  agriculture: 'Agri',
+  accounting: 'Acc',
+  business_studies: 'BS',
+  economics: 'Econ',
+  engineering_tech: 'ET',
+  biosystems_tech: 'BST',
+  science_for_tech: 'SFT',
+  ict: 'ICT',
+  political_science: 'PolSci',
+  logic: 'Logic',
+  geography: 'Geog',
+  english_lit: 'EngLit',
+};
+
+function formatUnitCodeFromId(id: string, subject: string, index: number): string {
   const digits = id.match(/\d+/)?.[0];
   const num = digits ? String(Number(digits)).padStart(2, '0') : String(index + 1).padStart(2, '0');
-  if (subject === 'physics') return `Physics ${num}`;
-  if (subject === 'chemistry') return `Chem ${num}`;
-  return id.startsWith('ma') ? `Applied ${num}` : `Pure ${num}`;
+  const norm = normalizeSyllabusSubjectKey(subject);
+  if (norm === 'maths') return id.startsWith('ma') ? `Applied ${num}` : `Pure ${num}`;
+  if (SUBJECT_CODE_PREFIX[norm]) return `${SUBJECT_CODE_PREFIX[norm]} ${num}`;
+  const cleanLabel = norm
+    .replace(/[_-]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1, 5))
+    .join('');
+  return `${cleanLabel || 'Unit'} ${num}`;
 }
 
 export function synthesizeUnitsFromRawSyllabus(rawSyllabus: RawSyllabus): UnifiedUnit[] {
   const units: UnifiedUnit[] = [];
-  const subjKeys: Array<'maths' | 'physics' | 'chemistry'> = ['maths', 'physics', 'chemistry'];
+  const buckets = getRawSyllabusSubjectBuckets(rawSyllabus);
 
-  for (const subj of subjKeys) {
-    const rawList = rawSyllabus?.[subj]?.units;
-    if (!Array.isArray(rawList)) continue;
+  for (const { subjectKey, units: rawList } of buckets) {
+    const subj = normalizeSyllabusSubjectKey(subjectKey);
+    if (!subj || !Array.isArray(rawList)) continue;
     rawList.forEach((raw, idx) => {
-      if (!raw || typeof raw.id !== 'string' || !raw.id.trim()) return;
-      const periods = Math.max(1, Number(raw.periods) || 10);
+      const rawId =
+        typeof raw?.id === 'string' && raw.id.trim()
+          ? raw.id.trim()
+          : typeof raw?.unit_id === 'string' && raw.unit_id.trim()
+            ? raw.unit_id.trim()
+            : '';
+      if (!raw || !rawId) return;
+      const rawTitle = String(raw.title || raw.unit_title || rawId).trim();
+      const periods = Math.max(1, Number(raw.periods ?? raw.total_periods) || 10);
       const levels: SyllabusLevel[] = Array.isArray(raw.levels)
         ? raw.levels.map((lv) => ({
             level: String(lv.level || `${idx + 1}.1`),
-            lesson: String(lv.lesson || raw.title || raw.id),
+            lesson: String(lv.lesson || rawTitle || rawId),
             periods: lv.periods ?? null,
             topics: Array.isArray(lv.topics) ? lv.topics.map(String).filter(Boolean) : [],
           }))
         : [];
       const part: 'pure' | 'applied' | undefined =
-        subj === 'maths' ? (raw.id.startsWith('ma') ? 'applied' : 'pure') : undefined;
+        subj === 'maths' ? (rawId.startsWith('ma') ? 'applied' : 'pure') : undefined;
       units.push(
         enrichUnitExamMetadata({
-          id: raw.id.trim(),
-          code: formatUnitCodeFromId(raw.id.trim(), subj, idx),
+          id: rawId,
+          code: formatUnitCodeFromId(rawId, subj, idx),
           subject: subj,
           part,
-          title: String(raw.title || raw.id).trim(),
+          title: rawTitle,
           periods,
           allocMin: Math.max(20, Math.round(periods * 2.5)),
-          nieIds: [raw.id.trim()],
+          nieIds: [rawId],
           levels,
         })
       );
@@ -527,7 +658,8 @@ export function synthesizeUnitsFromRawSyllabus(rawSyllabus: RawSyllabus): Unifie
 export function buildEffectivePlan(
   planRaw?: Partial<PlanConfig> | null,
   syllabusRaw?: RawSyllabus | null,
-  directSyllabusUnits?: UnifiedUnit[] | null
+  directSyllabusUnits?: UnifiedUnit[] | null,
+  options?: { includeExtraSyllabusSubjects?: boolean }
 ): PlanConfig {
   const blank = createBlankPlanConfig();
   const mergedCategories: PlanConfig['categories'] = { ...blank.categories };
@@ -546,7 +678,9 @@ export function buildEffectivePlan(
   const baseUnits = Array.isArray(planRaw?.units) ? (planRaw.units as UnifiedUnit[]) : [];
   let effectiveUnits: UnifiedUnit[] = [];
   if (baseUnits.length > 0 && syllabusRaw) {
-    effectiveUnits = unifySyllabusUnits(baseUnits, syllabusRaw);
+    effectiveUnits = unifySyllabusUnits(baseUnits, syllabusRaw, {
+      includeExtraSubjects: options?.includeExtraSyllabusSubjects,
+    });
   } else if (baseUnits.length > 0) {
     effectiveUnits = baseUnits.map((u) =>
       enrichUnitExamMetadata({
@@ -616,10 +750,7 @@ export function parseDataImportJson(
   const candidate = isPlainObject(raw.db) ? raw.db : raw;
 
   // Reject clear Syllabus or Plan files mistakenly uploaded into the Data slot
-  const looksLikeSyllabus =
-    (isPlainObject(candidate.physics) && Array.isArray(candidate.physics.units)) ||
-    (isPlainObject(candidate.chemistry) && Array.isArray(candidate.chemistry.units)) ||
-    (isPlainObject(candidate.maths) && Array.isArray(candidate.maths.units));
+  const looksLikeSyllabus = getRawSyllabusSubjectBuckets(candidate).length > 0;
   if (looksLikeSyllabus && !isPlainObject(candidate.days)) {
     return {
       ok: false,
@@ -827,10 +958,7 @@ export function parsePlanImportJson(
   }
   const candidate = isPlainObject(raw.plan) ? raw.plan : raw;
 
-  const looksLikeSyllabus =
-    (isPlainObject(candidate.physics) && Array.isArray(candidate.physics.units)) ||
-    (isPlainObject(candidate.chemistry) && Array.isArray(candidate.chemistry.units)) ||
-    (isPlainObject(candidate.maths) && Array.isArray(candidate.maths.units));
+  const looksLikeSyllabus = getRawSyllabusSubjectBuckets(candidate).length > 0;
   if (looksLikeSyllabus && !isPlainObject(candidate.week) && !isPlainObject(candidate.scheduler)) {
     return {
       ok: false,
@@ -908,7 +1036,8 @@ export function parseSyllabusImportJson(
         isPlainObject(u) &&
         typeof u.id === 'string' &&
         typeof u.title === 'string' &&
-        (u.subject === 'maths' || u.subject === 'physics' || u.subject === 'chemistry')
+        typeof u.subject === 'string' &&
+        u.subject.trim().length > 0
     );
 
   if (Array.isArray(raw)) {
@@ -928,32 +1057,28 @@ export function parseSyllabusImportJson(
     return { ok: false, error: 'Invalid JSON: expected an object or array for Syllabus.' };
   }
 
-  // Case 1: Standard NIE RawSyllabus ({ physics?: { units }, chemistry?: { units }, maths?: { units } })
-  const subjUnits: Array<{ subj: string; list: Array<{ levels?: unknown[] }> }> = [];
-  for (const subj of ['physics', 'chemistry', 'maths'] as const) {
-    const bucket = raw[subj];
-    if (isPlainObject(bucket) && Array.isArray(bucket.units)) {
-      subjUnits.push({ subj, list: bucket.units as Array<{ levels?: unknown[] }> });
-    }
-  }
-  if (subjUnits.length > 0) {
-    const unitCount = subjUnits.reduce((s, b) => s + b.list.length, 0);
-    const lessonCount = subjUnits.reduce(
+  // Case 1: Multi-subject NIE RawSyllabus ({ <subjectKey>: { units: [...] } })
+  const buckets = getRawSyllabusSubjectBuckets(raw);
+  if (buckets.length > 0) {
+    const unitCount = buckets.reduce((s, b) => s + b.units.length, 0);
+    const lessonCount = buckets.reduce(
       (s, b) =>
-        s + b.list.reduce((ls, u) => ls + (Array.isArray(u?.levels) ? u.levels.length : 0), 0),
+        s + b.units.reduce((ls, u) => ls + (Array.isArray(u?.levels) ? u.levels.length : 0), 0),
       0
     );
+    const preservedSyllabus: RawSyllabus = {
+      ...(isPlainObject(raw.meta) ? { meta: raw.meta } : {}),
+    };
+    for (const { subjectKey, units: bucketUnits } of buckets) {
+      preservedSyllabus[subjectKey] = { units: bucketUnits };
+    }
     return {
       ok: true,
-      syllabusRaw: {
-        ...(isPlainObject(raw.physics) ? { physics: raw.physics as RawSyllabus['physics'] } : {}),
-        ...(isPlainObject(raw.chemistry) ? { chemistry: raw.chemistry as RawSyllabus['chemistry'] } : {}),
-        ...(isPlainObject(raw.maths) ? { maths: raw.maths as RawSyllabus['maths'] } : {}),
-      },
+      syllabusRaw: preservedSyllabus,
       summary: {
         unitCount,
         lessonCount,
-        subjects: subjUnits.map((b) => b.subj),
+        subjects: buckets.map((b) => normalizeSyllabusSubjectKey(b.subjectKey)),
       },
     };
   }
@@ -980,7 +1105,7 @@ export function parseSyllabusImportJson(
 
   return {
     ok: false,
-    error: 'Unrecognized Syllabus JSON. Expected { physics, chemistry, maths } or { units: [...] }.',
+    error: 'Unrecognized Syllabus JSON. Expected { <subject>: { units: [...] } } or { units: [...] }.',
   };
 }
 

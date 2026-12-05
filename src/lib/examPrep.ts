@@ -8,7 +8,11 @@ import type {
   WorklogDB,
 } from '../types.ts';
 import { clamp } from './math.ts';
-import { getSubjectDisplayName } from './studyEngine.ts';
+import {
+  BUILTIN_AL_SUBJECT_IDS,
+  getSubjectDisplayName,
+  normalizeSubjectId,
+} from './studyEngine.ts';
 import { ensureDayRecord } from './migrate.ts';
 import {
   adjustScheduleForHardcoreHours,
@@ -100,7 +104,7 @@ export function normalizeSubjectAndPart(
 export function getActiveExamSubjects(
   db: WorklogDB,
   plan?: PlanConfig
-): Array<'maths' | 'physics' | 'chemistry'> {
+): string[] {
   const raw = db.academicProfile?.subjects;
   if (!db.academicProfile?.setupCompleted || !Array.isArray(raw) || raw.length === 0) {
     if (plan && plan.units.length === 0) {
@@ -108,14 +112,19 @@ export function getActiveExamSubjects(
     }
     return ['maths', 'physics', 'chemistry'];
   }
-  const allowed = raw.filter(
-    (s): s is 'maths' | 'physics' | 'chemistry' =>
-      s === 'maths' || s === 'physics' || s === 'chemistry'
-  );
+  const normalized = Array.from(new Set(raw.map((s) => normalizeSubjectId(s)).filter(Boolean)));
   if (db.academicProfile.educationLevel && db.academicProfile.educationLevel !== 'al') {
+    if (plan && plan.units.length > 0) {
+      const planSubjects = new Set(plan.units.map((u) => normalizeSubjectId(u.subject)));
+      return normalized.filter((s) => planSubjects.has(s));
+    }
     return [];
   }
-  return allowed;
+  if (plan && plan.units.length > 0) {
+    const planSubjects = new Set(plan.units.map((u) => normalizeSubjectId(u.subject)));
+    return normalized.filter((s) => planSubjects.has(s) || BUILTIN_AL_SUBJECT_IDS.has(s));
+  }
+  return normalized.filter((s) => BUILTIN_AL_SUBJECT_IDS.has(s));
 }
 
 export function getAllActiveSubjects(db: WorklogDB, plan?: PlanConfig): string[] {
@@ -126,7 +135,7 @@ export function getAllActiveSubjects(db: WorklogDB, plan?: PlanConfig): string[]
     }
     return ['maths', 'physics', 'chemistry'];
   }
-  return raw;
+  return Array.from(new Set(raw.map((s) => normalizeSubjectId(s)).filter(Boolean)));
 }
 
 const CANONICAL_CORE_SUBJECT_MAP: Record<string, string> = {
@@ -145,6 +154,26 @@ const CANONICAL_CORE_SUBJECT_MAP: Record<string, string> = {
   chemistry: 'Chemistry',
   bio: 'Biology',
   biology: 'Biology',
+  agri: 'Agricultural Science',
+  agriculture: 'Agricultural Science',
+  'agricultural science': 'Agricultural Science',
+  business_studies: 'Business Studies',
+  'business studies': 'Business Studies',
+  engineering_tech: 'Engineering Technology',
+  'engineering tech': 'Engineering Technology',
+  'engineering technology': 'Engineering Technology',
+  biosystems_tech: 'Bio-Systems Technology',
+  'bio-systems tech': 'Bio-Systems Technology',
+  'bio-systems technology': 'Bio-Systems Technology',
+  science_for_tech: 'Science for Technology',
+  'science for tech': 'Science for Technology',
+  'science for technology': 'Science for Technology',
+  political_science: 'Political Science',
+  'political science': 'Political Science',
+  logic: 'Logic & Scientific Method',
+  geography: 'Geography',
+  english_lit: 'English Literature',
+  'english literature': 'English Literature',
   eng: 'English',
   english: 'English',
   ict: 'ICT',
@@ -236,33 +265,46 @@ export function getUnitsForExamSubject(
   units: UnifiedUnit[],
   rawSubject: ExamPrepRequest['subject'],
   rawPart?: MathsPartFilter,
-  allowedSubjects?: Array<'maths' | 'physics' | 'chemistry'>
+  allowedSubjects?: string[]
 ): UnifiedUnit[] {
   const { subject, part } = normalizeSubjectAndPart(rawSubject, rawPart);
+  const normSubj = subject === 'all' ? 'all' : normalizeSubjectId(subject);
+  const allowedSet = allowedSubjects ? new Set(allowedSubjects.map((s) => normalizeSubjectId(s))) : null;
   return units.filter((u) => {
-    if (subject === 'all') {
-      if (allowedSubjects && !allowedSubjects.includes(u.subject)) {
+    const unitSubj = normalizeSubjectId(u.subject);
+    if (normSubj === 'all') {
+      if (allowedSet && !allowedSet.has(unitSubj)) {
         return false;
       }
-      if (u.subject === 'maths' && part && part !== 'all' && u.part !== part) return false;
+      if (unitSubj === 'maths' && part && part !== 'all' && u.part !== part) return false;
       return true;
     }
-    if (u.subject !== subject) return false;
-    if (subject === 'maths' && part && part !== 'all' && u.part !== part) return false;
+    if (unitSubj !== normSubj) return false;
+    if (normSubj === 'maths' && part && part !== 'all' && u.part !== part) return false;
     return true;
   });
 }
 
-function subjectToTheoryCat(subj: 'maths' | 'physics' | 'chemistry'): CategoryId {
-  if (subj === 'maths') return 'maths_theory';
-  if (subj === 'physics') return 'physics_theory';
-  return 'chem_theory';
+function subjectToTheoryBlockMeta(
+  subj: string,
+  db: WorklogDB
+): { cat: CategoryId; customSubject?: string } {
+  const norm = normalizeSubjectId(subj);
+  if (norm === 'maths') return { cat: 'maths_theory' };
+  if (norm === 'physics') return { cat: 'physics_theory' };
+  if (norm === 'chemistry') return { cat: 'chem_theory' };
+  return { cat: 'special_study', customSubject: getSubjectDisplayName(norm, db) };
 }
 
-function subjectToPaperCat(subj: 'maths' | 'physics' | 'chemistry'): CategoryId {
-  if (subj === 'maths') return 'maths_practice';
-  if (subj === 'physics') return 'physics_practice';
-  return 'chem_practice';
+function subjectToPaperBlockMeta(
+  subj: string,
+  db: WorklogDB
+): { cat: CategoryId; customSubject?: string } {
+  const norm = normalizeSubjectId(subj);
+  if (norm === 'maths') return { cat: 'maths_practice' };
+  if (norm === 'physics') return { cat: 'physics_practice' };
+  if (norm === 'chemistry') return { cat: 'chem_practice' };
+  return { cat: 'special_study', customSubject: getSubjectDisplayName(norm, db) };
 }
 
 function formatSubjectLabel(
@@ -318,15 +360,12 @@ export function buildExamPrepCampaign(
 
   const totalDays = Math.max(1, diffDays(startDate, targetDate) + 1);
 
-  const activeNieSubjects = getActiveExamSubjects(db);
-  const allActiveSubjects = getAllActiveSubjects(db);
-  const isCustomSingleSubject =
-    subject !== 'all' && subject !== 'maths' && subject !== 'physics' && subject !== 'chemistry';
+  const activeNieSubjects = getActiveExamSubjects(db, plan);
+  const allActiveSubjects = getAllActiveSubjects(db, plan);
 
-  // Filter target syllabus units accurately (preserving Pure vs Applied Maths and active stream!)
-  const allSubjectUnits = isCustomSingleSubject
-    ? []
-    : getUnitsForExamSubject(plan.units, subject, part, activeNieSubjects);
+  // Filter target syllabus units accurately across ALL unit-backed A/L stream subjects
+  const allSubjectUnits = getUnitsForExamSubject(plan.units, subject, part, activeNieSubjects);
+  const isCustomSingleSubject = subject !== 'all' && allSubjectUnits.length === 0;
 
   let unitsToSchedule: UnifiedUnit[] = [];
   if (req.includeTheory && allSubjectUnits.length > 0) {
@@ -442,8 +481,10 @@ export function buildExamPrepCampaign(
     const rawTheorySum = unitsToSchedule.reduce((acc, u) => acc + baseTheoryDur(u.periods), 0);
     if (rawTheorySum <= remainingTheoryBudgetMin * 1.15) {
       for (const u of unitsToSchedule) {
+        const meta = subjectToTheoryBlockMeta(u.subject, db);
         theoryQueue.push({
-          cat: subjectToTheoryCat(u.subject),
+          cat: meta.cat,
+          customSubject: meta.customSubject,
           title: `Exam Prep Theory (${complexity}% ${compDesc.shortLabel}): ${u.title}`,
           unit: u.id,
           dur: baseTheoryDur(u.periods),
@@ -466,8 +507,10 @@ export function buildExamPrepCampaign(
           chunk.length > 2
             ? `${chunk[0].title} + ${chunk.length - 1} more`
             : chunk.map((x) => x.title).join(' & ');
+        const meta = subjectToTheoryBlockMeta(lead.subject, db);
         theoryQueue.push({
-          cat: subjectToTheoryCat(lead.subject),
+          cat: meta.cat,
+          customSubject: meta.customSubject,
           title: `${formatSubjectLabel(subject, part, allActiveSubjects, db)} Theory (${codeSpan}, ${complexity}% ${compDesc.shortLabel}): ${topicTitles}`,
           unit: lead.id,
           dur: slotDur,
@@ -503,13 +546,15 @@ export function buildExamPrepCampaign(
   const paperQueue: QueuedTask[] = [];
   for (let pIdx = 0; pIdx < papersCount; pIdx++) {
     const s = subjectsCycle[pIdx % subjectsCycle.length];
-    const lbl = s === 'maths' ? formatSubjectLabel('maths', part, undefined, db) : formatSubjectLabel(s, undefined, undefined, db);
-    const isNie =
-      (s === 'maths' || s === 'physics' || s === 'chemistry') &&
+    const norm = normalizeSubjectId(s);
+    const lbl = norm === 'maths' ? formatSubjectLabel('maths', part, undefined, db) : formatSubjectLabel(norm, undefined, undefined, db);
+    const isAlCore =
+      (norm === 'maths' || norm === 'physics' || norm === 'chemistry') &&
       (!db.academicProfile?.educationLevel || db.academicProfile.educationLevel === 'al');
+    const paperMeta = isAlCore ? subjectToPaperBlockMeta(norm, db) : { cat: 'special_study' as CategoryId, customSubject: lbl };
     paperQueue.push({
-      cat: isNie ? subjectToPaperCat(s as 'maths' | 'physics' | 'chemistry') : 'special_study',
-      customSubject: isNie ? undefined : lbl,
+      cat: paperMeta.cat,
+      customSubject: paperMeta.customSubject,
       title: `${lbl} Practice Paper #${pIdx + 1} (${complexityLabel})`,
       unit: null,
       dur: paperDur,
