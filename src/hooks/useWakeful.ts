@@ -1140,11 +1140,11 @@ export function useWakeful(lang: Language = 'en'): WakefulController {
     try {
       const localWasmBase =
         typeof document !== 'undefined'
-          ? new URL('mediapipe-wasm', document.baseURI).href.replace(/\/$/, '')
-          : '/mediapipe-wasm';
+          ? new URL('./mediapipe-wasm', document.baseURI).href.replace(/\/$/, '')
+          : './mediapipe-wasm';
       landmarkerRef.current = await createWithBase(localWasmBase);
     } catch (localErr) {
-      console.warn('Local /mediapipe-wasm init failed, falling back to CDN WASM:', localErr);
+      console.warn('Local ./mediapipe-wasm init failed, falling back to CDN WASM:', localErr);
       landmarkerRef.current = await createWithBase(
         'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm'
       );

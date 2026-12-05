@@ -52,7 +52,7 @@ import { AnimatedCircularProgressBar } from '../components/magicui.tsx';
 import { AppSelect } from '../components/ui.tsx';
 import { fmtMinSec } from '../lib/format.ts';
 import { clamp } from '../lib/math.ts';
-import { readJSON, writeJSON } from '../lib/safeStorage.ts';
+import { readJSON, readSessionJSON, writeJSON, writeSessionJSON } from '../lib/safeStorage.ts';
 import { useI18n } from '../hooks/useI18n.ts';
 import { computeBehavioralAnalytics } from '../lib/studyEngine.ts';
 import {
@@ -230,10 +230,30 @@ const AmbientMixerPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
     [ctx.db, ctx.plan]
   );
 
-  // Studio Tab State
-  const [studioTab, setStudioTab] = useState<StudioTab>('mixer');
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  // Studio Tab State (persisted for current session)
+  const initialStudioUi = useMemo(
+    () =>
+      readSessionJSON<{ studioTab?: StudioTab; categoryFilter?: CategoryFilter }>(
+        'tantra_ambient_studio_ui_v1',
+        {}
+      ),
+    []
+  );
+  const [studioTab, setStudioTab] = useState<StudioTab>(() =>
+    initialStudioUi.studioTab === 'breathing' ||
+    initialStudioUi.studioTab === 'timers' ||
+    initialStudioUi.studioTab === 'notes'
+      ? initialStudioUi.studioTab
+      : 'mixer'
+  );
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>(
+    () => initialStudioUi.categoryFilter || 'all'
+  );
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    writeSessionJSON('tantra_ambient_studio_ui_v1', { studioTab, categoryFilter });
+  }, [studioTab, categoryFilter]);
 
   // Persisted Favorites, Presets, Notepad, To-Do
   const [favorites, setFavorites] = useState<MoodistSoundId[]>(() =>
@@ -949,8 +969,8 @@ const AmbientMixerPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
                 </h3>
                 <p className="muted-xs mt-0.5">
                   {isSi
-                    ? 'YouTube හෝ reward ශ්‍රව්‍ය වාදනය සක්‍රීය ප්‍රශ්න පත්‍ර හෝ V-Taper ව්‍යායාම ටයිමරයකට පමණක් සීමා කරන්න.'
-                    : 'Lock reward YouTube audio so it only plays while a Past Paper or V-Taper Workout timer is actively running.'}
+                    ? 'YouTube හෝ reward ශ්‍රව්‍ය වාදනය සක්‍රීය ප්‍රශ්න පත්‍ර හෝ ශරීර පුහුණු ව්‍යායාම ටයිමරයකට පමණක් සීමා කරන්න.'
+                    : 'Lock reward YouTube audio so it only plays while a Past Paper or Strength Training / Workout timer is actively running.'}
                 </p>
               </div>
               <button
@@ -1620,6 +1640,20 @@ const AmbientMixerPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
                   {isSi ? 'දැන් නාද කරන්න' : 'Ring Now'}
                 </button>
               </div>
+
+              <label className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-slate-200/50 px-3 py-2 text-xs dark:border-white/10">
+                <span className="text-slate-700 dark:text-slate-300">
+                  {isSi
+                    ? 'යෙදුම විවෘත කළ විට ක්‍රියාත්මකව තිබූ සීනුව ස්වයංක්‍රීයව අරඹන්න'
+                    : 'Auto-resume interval chime when launching app'}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={audioTools.autoStartChimeOnLaunch}
+                  onChange={(e) => audioTools.setAutoStartChimeOnLaunch(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--accent-primary)]"
+                />
+              </label>
             </section>
           </div>
         </div>

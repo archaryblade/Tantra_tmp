@@ -10,6 +10,7 @@ const PREFERRED_PORT_START = 47832;
 const PREFERRED_PORT_END = 47852;
 const MAX_READ_BYTES = 250 * 1024 * 1024;
 const ALLOWED_EXT_RE = /\.(pdf|png|jpe?g|webp)$/i;
+const ALLOWED_VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v|ogv)$/i;
 
 app.setName(APP_NAME);
 
@@ -32,6 +33,44 @@ let serverStderrTail = '';
 let appOrigin = '';
 let isQuitting = false;
 const authorizedRoots = new Set();
+
+function getAuthorizedRootsFile() {
+  return path.join(app.getPath('userData'), 'data', 'authorized-roots.json');
+}
+
+function loadPersistedAuthorizedRoots() {
+  try {
+    const filePath = getAuthorizedRootsFile();
+    if (!fs.existsSync(filePath)) return;
+    const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    if (!Array.isArray(raw)) return;
+    for (const candidate of raw) {
+      if (typeof candidate !== 'string' || !candidate.trim()) continue;
+      try {
+        const real = fs.realpathSync(candidate);
+        if (fs.statSync(real).isDirectory()) {
+          authorizedRoots.add(real);
+        }
+      } catch {
+        // Ignore missing/unmounted directory
+      }
+    }
+  } catch {
+    // Ignore read errors
+  }
+}
+
+function persistAuthorizedRoots() {
+  try {
+    const filePath = getAuthorizedRootsFile();
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    const tmp = `${filePath}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(Array.from(authorizedRoots), null, 2), 'utf8');
+    fs.renameSync(tmp, filePath);
+  } catch {
+    // Ignore write failures
+  }
+}
 
 function resolveAppRuntimeDir() {
   if (app.isPackaged) {
@@ -287,7 +326,22 @@ function registerIpcHandlers() {
     if (result.canceled || !result.filePaths?.[0]) return null;
     const realRoot = fs.realpathSync(result.filePaths[0]);
     authorizedRoots.add(realRoot);
+    persistAuthorizedRoots();
     return realRoot;
+  });
+
+  ipcMain.handle('tantra:restoreAuthorizedDir', async (event, dirPath) => {
+    assertAuthorizedSender(event);
+    if (typeof dirPath !== 'string' || !dirPath.trim()) return null;
+    try {
+      const realRoot = fs.realpathSync(dirPath);
+      if (authorizedRoots.has(realRoot) && fs.statSync(realRoot).isDirectory()) {
+        return realRoot;
+      }
+    } catch {
+      return null;
+    }
+    return null;
   });
 
   ipcMain.handle('tantra:listFilesRecursive', async (event, dirPath) => {
@@ -352,6 +406,121 @@ function registerIpcHandlers() {
     }
     const buf = await fs.promises.readFile(realTarget);
     return new Uint8Array(buf);
+  });
+
+  ipcMain.handle('tantra:writePaperFile', async (event, dirPath, relPath, textContent) => {
+    assertAuthorizedSender(event);
+    const realRoot = resolveAuthorizedRoot(dirPath);
+    if (typeof relPath !== 'string' || relPath.replace(/\\/g, '/').replace(/^\/+/, '') !== 'papers.json') {
+      throw new Error('Only papers.json may be written directly inside the Paper Hub folder');
+    }
+    if (typeof textContent !== 'string' || textContent.length > 20 * 1024 * 1024) {
+      throw new Error('Invalid papers.json payload');
+    }
+    const resolvedTarget = path.resolve(realRoot, 'papers.json');
+    if (!resolvedTarget.startsWith(realRoot + path.sep)) {
+      throw new Error('Path traversal blocked');
+    }
+    if (fs.existsSync(resolvedTarget)) {
+      const realExisting = fs.realpathSync(resolvedTarget);
+      if (!realExisting.startsWith(realRoot + path.sep)) {
+        throw new Error('Symlink escape blocked');
+      }
+    }
+    const tmpFile = `${resolvedTarget}.tmp`;
+    await fs.promises.writeFile(tmpFile, textContent, 'utf8');
+    await fs.promises.rename(tmpFile, resolvedTarget);
+    return true;
+  });
+
+  ipcMain.handle('tantra:saveExportFile', async (event, options) => {
+    assertAuthorizedSender(event);
+    const defaultName =
+      options && typeof options.defaultName === 'string' && options.defaultName.trim()
+        ? path.basename(options.defaultName.trim())
+        : 'tantra-nous-export.json';
+    const content = options && typeof options.content === 'string' ? options.content : '';
+    const filters = Array.isArray(options?.filters) ? options.filters : undefined;
+    const res = await dialog.showSaveDialog(mainWindow || undefined, {
+      title: 'Save Export File',
+      defaultPath: path.join(app.getPath('documents') || app.getPath('home'), defaultName),
+      ...(filters ? { filters } : {}),
+    });
+    if (res.canceled || !res.filePath) {
+      return { saved: false, canceled: true };
+    }
+    const tmp = `${res.filePath}.tmp`;
+    await fs.promises.writeFile(tmp, content, 'utf8');
+    await fs.promises.rename(tmp, res.filePath);
+    return { saved: true, canceled: false, filePath: res.filePath };
+  });
+
+  ipcMain.handle('tantra:pickVideoFiles', async (event) => {
+    assertAuthorizedSender(event);
+    const result = await dialog.showOpenDialog(mainWindow || undefined, {
+      title: 'Select Wallpaper Videos',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Video Files', extensions: ['mp4', 'webm', 'mov', 'm4v', 'ogv'] }],
+    });
+    if (result.canceled || !Array.isArray(result.filePaths)) return [];
+    const out = [];
+    for (const rawPath of result.filePaths) {
+      try {
+        const real = fs.realpathSync(rawPath);
+        if (ALLOWED_VIDEO_EXT_RE.test(real) && fs.statSync(real).isFile()) {
+          out.push({
+            path: real,
+            name: path.basename(real, path.extname(real)),
+          });
+        }
+      } catch {
+        // Ignore unreadable file
+      }
+    }
+    return out;
+  });
+
+  ipcMain.handle('tantra:pickVideoDirectory', async (event) => {
+    assertAuthorizedSender(event);
+    const result = await dialog.showOpenDialog(mainWindow || undefined, {
+      title: 'Select Video Wallpapers Folder',
+      properties: ['openDirectory'],
+    });
+    if (result.canceled || !result.filePaths?.[0]) return [];
+    const realRoot = fs.realpathSync(result.filePaths[0]);
+    const collected = [];
+    const stack = [{ absDir: realRoot, relPrefix: '' }];
+
+    while (stack.length > 0 && collected.length < 200) {
+      const current = stack.pop();
+      const entries = await fs.promises.readdir(current.absDir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.name.startsWith('.')) continue;
+        const absEntry = path.join(current.absDir, entry.name);
+        let realEntry;
+        try {
+          realEntry = fs.realpathSync(absEntry);
+        } catch {
+          continue;
+        }
+        if (realEntry !== realRoot && !realEntry.startsWith(realRoot + path.sep)) {
+          continue;
+        }
+        const relPath = current.relPrefix ? `${current.relPrefix}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) {
+          stack.push({ absDir: realEntry, relPrefix: relPath });
+        } else if (entry.isFile() && ALLOWED_VIDEO_EXT_RE.test(entry.name)) {
+          collected.push({
+            path: realEntry,
+            relPath,
+            name: relPath.replace(/\.[^.]+$/, '').replace(/\//g, ' / '),
+          });
+          if (collected.length >= 200) break;
+        }
+      }
+    }
+    collected.sort((a, b) => a.relPath.localeCompare(b.relPath, undefined, { numeric: true, sensitivity: 'base' }));
+    return collected.map(({ path: p, name }) => ({ path: p, name }));
   });
 }
 
@@ -450,6 +619,7 @@ if (!gotSingleInstanceLock) {
         fs.rmSync(dataDir, { recursive: true, force: true });
         await session.defaultSession.clearStorageData();
       }
+      loadPersistedAuthorizedRoots();
       buildAppMenu();
       registerIpcHandlers();
 

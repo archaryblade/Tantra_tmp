@@ -5,6 +5,7 @@ import { dictionaryToolPlugin } from './dictionaryTool.tsx';
 import { extraToolsPlugin } from './extraTools.tsx';
 import { formulaSheetToolPlugin } from './formulaSheetTool.tsx';
 import { insightsLabToolPlugin } from './insightsLabTool.tsx';
+import { leaderboardToolPlugin } from './leaderboardTool.tsx';
 import { miniToolsToolPlugin } from './miniToolsTool.tsx';
 import { mockExamToolPlugin } from './mockExamTool.tsx';
 import { omrSheetToolPlugin } from './omrSheetTool.tsx';
@@ -13,7 +14,6 @@ import { practiceLabToolPlugin } from './practiceLabTool.tsx';
 import { screenPortalToolPlugin } from './screenPortalTool.tsx';
 import { sleepDetectorToolPlugin } from './sleepDetectorTool.tsx';
 import type { ToolPlugin } from './types.ts';
-import { voiceInputToolPlugin } from './voiceInputTool.tsx';
 import { whiteboardToolPlugin } from './whiteboardTool.tsx';
 
 /**
@@ -23,7 +23,6 @@ import { whiteboardToolPlugin } from './whiteboardTool.tsx';
  */
 export const TOOL_PLUGINS: ToolPlugin[] = [
   sleepDetectorToolPlugin,
-  voiceInputToolPlugin,
   dictionaryToolPlugin,
   ambientMixerToolPlugin,
   formulaSheetToolPlugin,
@@ -33,6 +32,7 @@ export const TOOL_PLUGINS: ToolPlugin[] = [
   miniToolsToolPlugin,
   mockExamToolPlugin,
   bodyDoublingToolPlugin,
+  leaderboardToolPlugin,
   insightsLabToolPlugin,
   whiteboardToolPlugin,
   extraToolsPlugin,

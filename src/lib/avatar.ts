@@ -53,6 +53,19 @@ export async function processAvatarImageFile(file: File): Promise<string> {
     if (dataUrl.length > MAX_AVATAR_DATA_URL_LENGTH) {
       dataUrl = canvas.toDataURL('image/jpeg', 0.7);
     }
+    if (dataUrl.length > MAX_AVATAR_DATA_URL_LENGTH) {
+      const compactSize = 112;
+      const compactCanvas = document.createElement('canvas');
+      compactCanvas.width = compactSize;
+      compactCanvas.height = compactSize;
+      const compactCtx = compactCanvas.getContext('2d');
+      if (compactCtx) {
+        compactCtx.imageSmoothingEnabled = true;
+        compactCtx.imageSmoothingQuality = 'high';
+        compactCtx.drawImage(canvas, 0, 0, targetSize, targetSize, 0, 0, compactSize, compactSize);
+        dataUrl = compactCanvas.toDataURL('image/jpeg', 0.65);
+      }
+    }
     if (!isSafeAvatarDataUrl(dataUrl)) {
       throw new Error('Processed profile photo is too large; please pick a simpler image.');
     }

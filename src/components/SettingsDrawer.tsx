@@ -49,6 +49,7 @@ interface SettingsDrawerProps {
   onOpenSetupModal: () => void;
   onClose: () => void;
   initialSection?: SettingsSection;
+  highlightExperimentalNonce?: number;
 }
 
 export type SettingsSection = 'wallpapers' | 'themes' | 'workspace';
@@ -77,6 +78,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   onOpenSetupModal,
   onClose,
   initialSection,
+  highlightExperimentalNonce = 0,
 }) => {
   const { lang, t } = useI18n();
   const isSi = lang === 'si';
@@ -280,6 +282,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                 db={db}
                 hasUnsavedChanges={hasUnsavedChanges}
                 isSavingWorkspace={isSavingWorkspace}
+                highlightExperimentalNonce={highlightExperimentalNonce}
                 onToggleAutosave={onToggleAutosave}
                 onToggleExperimentalFeatures={onToggleExperimentalFeatures}
                 onSaveWorkspaceNow={onSaveWorkspaceNow}

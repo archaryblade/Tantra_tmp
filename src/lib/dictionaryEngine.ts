@@ -393,6 +393,134 @@ export async function lookupDictionaryWord(rawWord: string): Promise<DictEntry> 
       };
     }
   } catch {
+    // Server unreachable — fall through to direct upstream fallbacks
+  }
+
+  // Fallback 2: direct dictionaryapi.dev lookup (browser-only / server unavailable)
+  try {
+    const directRes = await fetch(
+      `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(key)}`,
+      { signal: AbortSignal.timeout(4500), headers: { Accept: 'application/json' } }
+    );
+    if (directRes.ok) {
+      const payload = (await directRes.json()) as Array<{
+        word?: string;
+        phonetic?: string;
+        origin?: string;
+        phonetics?: Array<{ text?: string; audio?: string }>;
+        meanings?: Array<{
+          partOfSpeech?: string;
+          definitions?: Array<{
+            definition?: string;
+            example?: string;
+            synonyms?: string[];
+            antonyms?: string[];
+          }>;
+          synonyms?: string[];
+          antonyms?: string[];
+        }>;
+      }>;
+      const first = Array.isArray(payload) ? payload[0] : undefined;
+      if (first && Array.isArray(first.meanings) && first.meanings.length > 0) {
+        const phoneticText =
+          first.phonetic ||
+          first.phonetics?.find((p) => typeof p?.text === 'string' && p.text.trim())?.text;
+        const audioRaw = first.phonetics?.find((p) => typeof p?.audio === 'string' && p.audio.trim())?.audio;
+        const audioUrl = audioRaw
+          ? audioRaw.trim().startsWith('//')
+            ? `https:${audioRaw.trim()}`
+            : audioRaw.trim().startsWith('https:')
+              ? audioRaw.trim()
+              : undefined
+          : undefined;
+        const directEntry: DictEntry = {
+          word: String(first.word || cleaned).slice(0, 80),
+          ...(phoneticText ? { phonetic: phoneticText.slice(0, 80) } : {}),
+          ...(audioUrl ? { audioUrl } : {}),
+          ...(typeof first.origin === 'string' && first.origin.trim()
+            ? { origin: first.origin.trim().slice(0, 400) }
+            : {}),
+          source: 'dictionaryapi',
+          meanings: first.meanings.slice(0, 8).map((m) => ({
+            partOfSpeech: String(m.partOfSpeech || 'term').slice(0, 32),
+            definitions: (m.definitions || [])
+              .filter((d) => typeof d?.definition === 'string' && d.definition.trim())
+              .slice(0, 8)
+              .map((d) => ({
+                definition: String(d.definition).trim().slice(0, 500),
+                ...(typeof d.example === 'string' && d.example.trim()
+                  ? { example: d.example.trim().slice(0, 300) }
+                  : {}),
+                ...(Array.isArray(d.synonyms) && d.synonyms.length > 0
+                  ? { synonyms: d.synonyms.slice(0, 8).map((s) => String(s).slice(0, 40)) }
+                  : {}),
+                ...(Array.isArray(d.antonyms) && d.antonyms.length > 0
+                  ? { antonyms: d.antonyms.slice(0, 8).map((s) => String(s).slice(0, 40)) }
+                  : {}),
+              })),
+          })),
+        };
+        if (directEntry.meanings.length > 0) {
+          memoryDictCache.set(key, directEntry);
+          writeLocalStorageDictCache(key, directEntry);
+          return directEntry;
+        }
+      }
+    }
+  } catch {
+    // Direct dictionaryapi.dev blocked or timed out — try Datamuse
+  }
+
+  // Fallback 3: direct Datamuse word definitions / spelling suggestions
+  try {
+    const dmRes = await fetch(
+      `https://api.datamuse.com/words?sp=${encodeURIComponent(key)}&md=dp&max=6`,
+      { signal: AbortSignal.timeout(4000), headers: { Accept: 'application/json' } }
+    );
+    if (dmRes.ok) {
+      const dmData = (await dmRes.json()) as Array<{
+        word?: string;
+        defs?: string[];
+      }>;
+      const exact = Array.isArray(dmData)
+        ? dmData.find((d) => d?.word?.toLowerCase() === key && Array.isArray(d.defs) && d.defs.length > 0)
+        : undefined;
+      if (exact && Array.isArray(exact.defs)) {
+        const grouped = new Map<string, DictDefinition[]>();
+        for (const rawDef of exact.defs.slice(0, 8)) {
+          const [posRaw, ...rest] = String(rawDef).split('\t');
+          const defText = rest.join(' ').trim();
+          if (!defText) continue;
+          const pos =
+            posRaw === 'n' ? 'noun' : posRaw === 'v' ? 'verb' : posRaw === 'adj' ? 'adjective' : posRaw === 'adv' ? 'adverb' : 'term';
+          const list = grouped.get(pos) || [];
+          list.push({ definition: defText.slice(0, 500) });
+          grouped.set(pos, list);
+        }
+        const meanings: DictMeaning[] = Array.from(grouped.entries()).map(([partOfSpeech, definitions]) => ({
+          partOfSpeech,
+          definitions,
+        }));
+        if (meanings.length > 0) {
+          const dmEntry: DictEntry = { word: exact.word || cleaned, source: 'datamuse', meanings };
+          memoryDictCache.set(key, dmEntry);
+          writeLocalStorageDictCache(key, dmEntry);
+          return dmEntry;
+        }
+      }
+      const dmSuggestions = Array.isArray(dmData)
+        ? dmData.map((d) => d?.word).filter((w): w is string => Boolean(w)).slice(0, 5)
+        : [];
+      if (dmSuggestions.length > 0 && !OFFLINE_STUDY_GLOSSARY[key]) {
+        return {
+          word: cleaned,
+          source: 'not_found',
+          meanings: [],
+          suggestions: dmSuggestions,
+        };
+      }
+    }
+  } catch {
     // Offline fallback below
   }
 

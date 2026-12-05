@@ -503,7 +503,6 @@ export const SettingsInteractionSection: React.FC<SettingsInteractionSectionProp
           { key: 'showClock', label: isSi ? 'සජීවී ඔරලෝසුව' : 'Live Clock' },
           { key: 'showEndDay', label: isSi ? 'දිනය අවසන් බොත්තම' : 'End Day Button' },
           { key: 'showSearch', label: isSi ? 'විධාන සෙවුම (⌘K)' : 'Search (⌘K)' },
-          { key: 'showVoiceInput', label: isSi ? 'හඬ ආදානය (Parakeet)' : 'Voice Input (Parakeet)' },
           { key: 'showDictionary', label: isSi ? 'ශබ්දකෝෂ අයිකනය' : 'Dictionary Icon' },
           { key: 'showSound', label: isSi ? 'ශබ්ද බොත්තම' : 'Sound Mute' },
           { key: 'showThemeToggle', label: isSi ? 'ආලෝක/අඳුරු මාරුව' : 'Theme Switch' },
@@ -563,6 +562,85 @@ export const SettingsInteractionSection: React.FC<SettingsInteractionSectionProp
                   />
                 </div>
               ))}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Scrolling & Navigation Controls */}
+      {(() => {
+        const scrollBehavior = appearance.scrollBehavior === 'instant' ? 'instant' : 'smooth';
+        const rememberScroll = appearance.rememberScrollPosition !== false;
+        const showScrollTop = appearance.showScrollTopButton !== false;
+        return (
+          <div className="glass-subtle subcard-pad">
+            <div>
+              <div className="section-heading">
+                <Sliders className="accent-text h-4 w-4 shrink-0" />
+                <span>{isSi ? 'අනුචලනය සහ සංචාලනය' : 'Scrolling & Navigation'}</span>
+              </div>
+              <p className="muted-xs mt-0.5">
+                {isSi
+                  ? 'පිටු අනුචලන වේගය, පිටු මාරු වීමේදී පිහිටීම මතක තබා ගැනීම හා ඉහළට යන බොත්තම සකසන්න'
+                  : 'Customize scroll animation style, tab scroll memory, and the floating Back-to-Top button'}
+              </p>
+            </div>
+
+            <div>
+              <div className="mb-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
+                {isSi ? 'අනුචලන විලාසය' : 'Scroll Behavior'}
+              </div>
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-900/[0.06] p-1 dark:bg-white/[0.06]">
+                {(
+                  [
+                    ['smooth', isSi ? 'මෘදු අනුචලනය' : 'Smooth Scroll'],
+                    ['instant', isSi ? 'ක්ෂණික (සජීවිකරණ රහිත)' : 'Instant Jump'],
+                  ] as const
+                ).map(([val, lbl]) => {
+                  const active = scrollBehavior === val;
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => onUpdateAppearance({ scrollBehavior: val })}
+                      className={`relative rounded-md py-1.5 text-xs font-medium transition-colors focus:outline-none whitespace-nowrap ${
+                        active
+                          ? 'bg-white text-slate-900 shadow-xs dark:bg-white/15 dark:text-white'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/40 px-3 py-2 dark:border-white/10">
+                <span className="field-label">
+                  {isSi ? 'පිටු අනුචලන ස්ථානය සුරකින්න' : 'Remember Tab Scroll Position'}
+                </span>
+                <AppSwitch
+                  checked={rememberScroll}
+                  onCheckedChange={(checked) =>
+                    onUpdateAppearance({ rememberScrollPosition: checked })
+                  }
+                  ariaLabel={isSi ? 'පිටු අනුචලන ස්ථානය සුරකින්න' : 'Remember Tab Scroll Position'}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/40 px-3 py-2 dark:border-white/10">
+                <span className="field-label">
+                  {isSi ? 'ඉහළට යන බොත්තම පෙන්වන්න' : 'Show Scroll-to-Top Button'}
+                </span>
+                <AppSwitch
+                  checked={showScrollTop}
+                  onCheckedChange={(checked) =>
+                    onUpdateAppearance({ showScrollTopButton: checked })
+                  }
+                  ariaLabel={isSi ? 'ඉහළට යන බොත්තම පෙන්වන්න' : 'Show Scroll-to-Top Button'}
+                />
+              </div>
             </div>
           </div>
         );

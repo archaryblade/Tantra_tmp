@@ -2,11 +2,11 @@ import type React from 'react';
 import type { AnimationLevel, PlanConfig, ScheduleBlock, WorklogDB } from '../types.ts';
 import type {
   BodyDoublingController,
+  PeerLeaderboardController,
   StudyAudioToolsController,
   WakefulController,
 } from '../lib/controllerTypes.ts';
 import type { LiveCognitiveState } from '../lib/studyEngine.ts';
-import type { ParakeetVoiceController } from '../lib/parakeetVoiceEngine.ts';
 
 export type ToolPluginCategory =
   | 'focus'
@@ -27,6 +27,7 @@ export interface ToolPluginContext {
   wakeful: WakefulController;
   audioTools: StudyAudioToolsController;
   bodyDoubling: BodyDoublingController;
+  leaderboard: PeerLeaderboardController;
   cognitiveState: LiveCognitiveState;
   mutateDb: (mutator: (draft: WorklogDB, plan: PlanConfig) => void) => void;
   showToast: (msg: string) => void;
@@ -36,7 +37,7 @@ export interface ToolPluginContext {
   globalMuted?: boolean;
   onUndoAutoPilot?: (decisionId: string) => void;
   onNavigateTool?: (toolId: string) => void;
-  parakeetVoice?: ParakeetVoiceController;
+  onOpenExperimentalSettings?: () => void;
   requestedDictionaryWord?: string | null;
   onClearRequestedDictionaryWord?: () => void;
   onLookupDictionaryWord?: (word: string) => void;

@@ -58,7 +58,6 @@ const DEFAULT_PORTAL_PRESETS: PortalBookmark[] = [
   { id: 'preset_perplexity', label: 'Perplexity', url: 'https://www.perplexity.ai', mode: 'capture' },
   { id: 'preset_desmos', label: 'Desmos Graphing', url: 'https://www.desmos.com/calculator', mode: 'embed' },
   { id: 'preset_geogebra', label: 'GeoGebra', url: 'https://www.geogebra.org/classic', mode: 'embed' },
-  { id: 'preset_local_ai', label: 'Local OpenWebUI', url: 'http://localhost:8080', mode: 'embed' },
 ];
 
 const PROMPT_TEMPLATES = [
@@ -119,6 +118,7 @@ export const ScreenPortalPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx })
   const [peerState, setPeerState] = useState<PortalPeerState | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [showAgentSetup, setShowAgentSetup] = useState(false);
+  const [bridgeError, setBridgeError] = useState<string | null>(null);
 
   // Companion Viewer credentials (for second device / tab)
   const [viewerRoomInput, setViewerRoomInput] = useState('');
@@ -389,11 +389,16 @@ export const ScreenPortalPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx })
   );
 
   const handleCreateBridgeSession = useCallback(async () => {
+    setBridgeError(null);
     try {
       closeBridgeConnections();
       const res = await fetch('/api/portal/session', { method: 'POST' });
       if (!res.ok) {
-        ctx.showToast(isSi ? 'සැසිය ආරම්භ කිරීමට නොහැකි විය.' : 'Failed to create portal session.');
+        const msg = isSi
+          ? `ද්වාර සේවාදායකය සම්බන්ධ කළ නොහැක (HTTP ${res.status}). මෙම පාලම සඳහා Tantra Nous දේශීය සේවාදායකය / Desktop App ක්‍රියාත්මක විය යුතුය. Screen Capture සහ Embed Frame තවමත් දේශීයව ක්‍රියා කරයි.`
+          : `Portal bridge unavailable (HTTP ${res.status}). WebRTC/WS pairing requires the Tantra Nous local server or Desktop app; standalone Screen Capture and Embed Frame continue to work.`;
+        setBridgeError(msg);
+        ctx.showToast(isSi ? 'සැසිය ආරම්භ කිරීමට නොහැකි විය.' : 'Portal bridge server unavailable.');
         return;
       }
       const creds = (await res.json()) as PortalSessionCreds;
@@ -431,6 +436,7 @@ export const ScreenPortalPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx })
           };
           if (msg.type === 'auth_ok') {
             setWsConnected(true);
+            setBridgeError(null);
             ctx.showToast(
               isSi
                 ? `ද්වාර කාමරය ${creds.roomId} සම්බන්ධ විය.`
@@ -473,11 +479,23 @@ export const ScreenPortalPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx })
         }
       });
 
+      ws.addEventListener('error', () => {
+        setBridgeError(
+          isSi
+            ? 'WebSocket පාලම සම්බන්ධ වීම අසාර්ථක විය. දේශීය සේවාදායකය ක්‍රියාත්මක දැයි පරීක්ෂා කරන්න.'
+            : 'WebSocket connection failed. Ensure the local Tantra Nous server is running or use Screen Capture directly.'
+        );
+      });
+
       ws.addEventListener('close', () => {
         setWsConnected(false);
       });
     } catch (err) {
-      ctx.showToast(`Bridge error: ${String(err)}`);
+      const msg = isSi
+        ? 'ද්වාර සේවාදායකයට සම්බන්ධ වීමට නොහැකි විය. Screen Capture තවමත් ක්‍රියා කරයි.'
+        : `Could not reach portal server (${err instanceof Error ? err.message : String(err)}). Screen Capture remains usable locally.`;
+      setBridgeError(msg);
+      ctx.showToast(msg);
     }
   }, [closeBridgeConnections, closeHostPeer, ctx, isSi, pushEventLog, setupHostRtcForViewer]);
 
@@ -899,7 +917,7 @@ export const ScreenPortalPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx })
             type="url"
             value={newUrl}
             onChange={(e) => setNewUrl(e.target.value)}
-            placeholder="https://... or http://localhost:8080"
+            placeholder="https://... (e.g., https://www.desmos.com/calculator)"
             className="glass-subtle min-w-[200px] flex-1 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100"
           />
           <button
@@ -1170,6 +1188,12 @@ export const ScreenPortalPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx })
                   : 'Pair a phone, tablet, or second window as a remote touch/keyboard controller over WebRTC DataChannel + WebSocket, or run the native host input agent.'}
               </p>
 
+              {bridgeError && (
+                <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200">
+                  {bridgeError}
+                </div>
+              )}
+
               {!sessionCreds ? (
                 <button
                   type="button"
@@ -1265,8 +1289,10 @@ export const ScreenPortalPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx })
                     </button>
                     {showAgentSetup && (
                       <div className="mt-2 space-y-2 rounded-xl bg-slate-950/75 p-2.5 font-mono text-[10px] text-slate-200">
-                        <div className="text-slate-400">
-                          Run on host computer (add `--arm` to inject OS clicks/keys via xdotool/PowerShell/osascript):
+                        <div className="text-slate-300">
+                          {peerState?.agentConnected
+                            ? 'Host agent is connected. Click "Arm Host Agent" above when ready to relay input.'
+                            : 'Host agent not detected yet. Download and run this script on your computer (add `--arm` to inject OS clicks/keys via xdotool/PowerShell/osascript):'}
                         </div>
                         <div className="break-all rounded bg-black/50 p-2 text-emerald-300 select-all">
                           {agentCommand}
@@ -1417,8 +1443,8 @@ export const ScreenPortalPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx })
               <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
               <span>
                 {isSi
-                  ? 'ChatGPT/Claude වැනි බොහෝ AI අඩවි iframe අවහිර කරයි — ඒවා සඳහා ඉහත "Screen Capture" භාවිතා කරන්න. Desmos/GeoGebra/Local AI මෙහි ක්‍රියා කරයි.'
-                  : 'Note: Major AI hosts (ChatGPT, Claude) block iframes via X-Frame-Options—use Screen Capture above for those. Local OpenWebUI, Desmos & GeoGebra embed directly here.'}
+                  ? 'ChatGPT/Claude වැනි බොහෝ AI අඩවි iframe අවහිර කරයි — ඒවා සඳහා ඉහත "Screen Capture" භාවිතා කරන්න. Desmos/GeoGebra මෙහි ක්‍රියා කරයි.'
+                  : 'Note: Major AI hosts (ChatGPT, Claude) block iframes via X-Frame-Options—use Screen Capture above for those. Desmos & GeoGebra embed directly here.'}
               </span>
             </div>
             <button
@@ -1430,13 +1456,49 @@ export const ScreenPortalPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx })
             </button>
           </div>
           {isSafeHttpUrl(selectedUrl) ? (
-            <iframe
-              key={selectedUrl}
-              src={selectedUrl}
-              title={activeBookmark?.label || 'Embedded App Portal'}
-              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-              className="glass-panel h-[68vh] w-full rounded-2xl border-0 bg-white dark:bg-slate-950"
-            />
+            typeof window !== 'undefined' &&
+            window.location.protocol === 'https:' &&
+            selectedUrl.toLowerCase().startsWith('http://') ? (
+              <div className="glass-panel flex flex-col items-center justify-center gap-3 rounded-2xl p-8 text-center">
+                <AlertTriangle className="h-8 w-8 text-amber-500" />
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                  {isSi
+                    ? 'HTTPS පිටුවක් තුළ HTTP අඩවියක් embed කළ නොහැක (Mixed Content අවහිර කර ඇත)'
+                    : 'Cannot embed an HTTP URL inside an HTTPS page (Mixed Content blocked)'}
+                </div>
+                <p className="muted-xs max-w-md">
+                  {isSi
+                    ? 'එම සබැඳිය නව ටැබයක විවෘත කර Screen Capture භාවිතා කරන්න, නැතහොත් https:// ලිපිනයක් යොදන්න.'
+                    : 'Open this URL in an external tab and use Screen Capture above, or update the bookmark to use https://.'}
+                </p>
+                <div className="row-wrap justify-center">
+                  <a
+                    href={selectedUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="glass-subtle inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5 accent-text" />
+                    <span>{isSi ? 'නව ටැබයක විවෘත කරන්න' : 'Open in External Tab'}</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setMode('capture')}
+                    className="accent-btn rounded-xl px-3.5 py-2 text-xs font-semibold"
+                  >
+                    {isSi ? 'Screen Capture වෙත යන්න' : 'Switch to ScreenCapture'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <iframe
+                key={selectedUrl}
+                src={selectedUrl}
+                title={activeBookmark?.label || 'Embedded App Portal'}
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                className="glass-panel h-[68vh] w-full rounded-2xl border-0 bg-white dark:bg-slate-950"
+              />
+            )
           ) : (
             <div className="glass-panel rounded-2xl p-6 text-center text-xs text-slate-500">
               Select a valid http:// or https:// app above.

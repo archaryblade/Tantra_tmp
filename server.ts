@@ -26,7 +26,13 @@ import {
   type PortalRole,
 } from './src/lib/portalProtocol.ts';
 import { searchCuratedStudyMusic } from './src/lib/youtube.ts';
-import { rotateDbBackups, writePreMigrationBackupSync } from './server/backups.ts';
+import { verifyLeaderboardPacket } from './src/lib/leaderboard.ts';
+import { rotateDbJsonSnapshotBackups, writePreMigrationBackupSync } from './server/backups.ts';
+import {
+  CorruptDbError,
+  SqliteWorkspaceStore,
+  getAllowedVideoMimeType,
+} from './server/sqliteStore.ts';
 import type {
   ExamCampaign,
   PlanConfig,
@@ -48,14 +54,7 @@ const ARCHIVE_DIR = path.join(DATA_DIR, 'archive');
 const PLAN_CUSTOM_FILE = path.join(DATA_DIR, 'plan.json');
 const SYLLABUS_CUSTOM_FILE = path.join(DATA_DIR, 'syllabus.json');
 
-class CorruptDbError extends Error {
-  corruptBackupPath: string;
-  constructor(corruptBackupPath: string, cause: unknown) {
-    super(`Corrupt db.json detected; preserved copy at ${corruptBackupPath} (${String(cause)})`);
-    this.name = 'CorruptDbError';
-    this.corruptBackupPath = corruptBackupPath;
-  }
-}
+const sqliteStore = new SqliteWorkspaceStore(DATA_DIR);
 
 let lastStartupCorruptBackupPath: string | null = null;
 
@@ -83,15 +82,10 @@ async function writeJsonAtomic(filePath: string, payload: unknown): Promise<void
   await fs.promises.rename(tmpFile, filePath);
 }
 
-function writeJsonAtomicSync(filePath: string, payload: unknown): void {
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  const tmpFile = `${filePath}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(payload, null, 1), 'utf-8');
-  fs.renameSync(tmpFile, filePath);
-}
-
-async function rotateDbBackupBeforeOverwrite(): Promise<void> {
-  await rotateDbBackups(DB_FILE, BACKUPS_DIR);
+async function rotateDbBackupBeforeOverwrite(snapshotDb?: WorklogDB | null): Promise<void> {
+  if (snapshotDb) {
+    await rotateDbJsonSnapshotBackups(snapshotDb, BACKUPS_DIR);
+  }
 }
 
 async function archiveAndPruneOldDaysIfEnabled(db: WorklogDB): Promise<void> {
@@ -203,65 +197,21 @@ async function runSerializedWrite<T>(task: () => Promise<T>): Promise<T> {
 }
 
 async function writeDbAtomic(db: WorklogDB): Promise<void> {
-  await rotateDbBackupBeforeOverwrite();
+  const existingSnapshot = sqliteStore.readRawWorklog() as WorklogDB | null;
+  await rotateDbBackupBeforeOverwrite(existingSnapshot || db);
   await archiveAndPruneOldDaysIfEnabled(db);
-  await writeJsonAtomic(DB_FILE, db);
-}
-
-function preserveCorruptDbFile(err: unknown): string {
-  const isoStamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const corruptPath = `${DB_FILE}.corrupt-${isoStamp}`;
-  try {
-    fs.renameSync(DB_FILE, corruptPath);
-  } catch (renameErr) {
-    console.error('[CRITICAL] Failed to rename corrupt db.json:', renameErr);
-  }
-  console.error(`[CRITICAL] Corrupt db.json preserved at ${corruptPath}:`, err);
-  return corruptPath;
+  sqliteStore.writeWorklog(db);
 }
 
 function loadOrBootstrapDb(
   plan: PlanConfig,
-  options: { bootstrapIfCorrupt?: boolean; persistIfMissing?: boolean } = {}
+  options: { bootstrapIfCorrupt?: boolean } = {}
 ): WorklogDB {
-  if (fs.existsSync(DB_FILE)) {
-    let parsed: unknown;
-    let parsedOk = false;
-    try {
-      parsed = JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
-      parsedOk = true;
-    } catch (err) {
-      const corruptPath = preserveCorruptDbFile(err);
-      if (!options.bootstrapIfCorrupt) {
-        throw new CorruptDbError(corruptPath, err);
-      }
-      lastStartupCorruptBackupPath = corruptPath;
-    }
-
-    if (parsedOk) {
-      // Throw FutureSchemaVersionError BEFORE preserveCorruptDbFile so newer files stay untouched on disk.
-      const migrated = migrateToCurrent(parsed);
-      if (migrated.migratedFrom !== null) {
-        writePreMigrationBackupSync(DB_FILE, BACKUPS_DIR, migrated.migratedFrom);
-      }
-      try {
-        return sanitizeWorklogDB(migrated.raw, plan, { preserveRunningTimers: true });
-      } catch (err) {
-        const corruptPath = preserveCorruptDbFile(err);
-        if (!options.bootstrapIfCorrupt) {
-          throw new CorruptDbError(corruptPath, err);
-        }
-        lastStartupCorruptBackupPath = corruptPath;
-      }
-    }
+  const res = sqliteStore.loadOrBootstrapWorklog(DB_FILE, BACKUPS_DIR, plan, options);
+  if (res.corruptRecoveryPath) {
+    lastStartupCorruptBackupPath = res.corruptRecoveryPath;
   }
-  const sanitized = sanitizeWorklogDB(createEmptyWorklogDb(), plan, {
-    preserveRunningTimers: false,
-  });
-  if (options.persistIfMissing) {
-    writeJsonAtomicSync(DB_FILE, sanitized);
-  }
-  return sanitized;
+  return res.db;
 }
 
 function createSlidingWindowRateLimiter(maxRequests: number, windowMs: number) {
@@ -373,33 +323,30 @@ async function startServer() {
     next();
   });
 
-  const json1Mb = express.json({ limit: '1mb' });
+  const json5Mb = express.json({ limit: '5mb' });
   const json15Mb = express.json({ limit: '15mb' });
   app.use((req, res, next) => {
     if (req.path === '/api/import') {
       json15Mb(req, res, next);
       return;
     }
-    json1Mb(req, res, next);
+    json5Mb(req, res, next);
   });
 
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('X-Creator', 'archaryblade');
-    res.setHeader('X-GitHub', 'https://github.com/archaryblade/Tantra');
     const scriptInline = isProd ? '' : "'unsafe-inline' ";
     res.setHeader(
       'Content-Security-Policy',
-      `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' ${scriptInline}https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' wss: ws: https://storage.googleapis.com https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co https://*.huggingface.co; frame-src 'self' blob: http: https:; worker-src 'self' blob:; object-src 'self' blob:; base-uri 'self';`
+      `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' ${scriptInline}https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' wss: ws: https://storage.googleapis.com https://cdn.jsdelivr.net https://huggingface.co https://*.hf.co https://*.huggingface.co https://api.dictionaryapi.dev https://api.datamuse.com; frame-src 'self' blob: http: https:; worker-src 'self' blob:; object-src 'self' blob:; base-uri 'self';`
     );
     next();
   });
 
-  // Explicitly serve MediaPipe & ONNX Runtime Web WASM/JS assets with strict MIME types and zero SPA HTML fallback
+  // Explicitly serve MediaPipe WASM/JS assets with strict MIME types and zero SPA HTML fallback
   const publicWasmDir = path.join(APP_DIR, 'public', 'mediapipe-wasm');
   const nodeModulesWasmDir = path.join(APP_DIR, 'node_modules', '@mediapipe', 'tasks-vision', 'wasm');
-  const ortWasmDir = path.join(APP_DIR, 'node_modules', 'onnxruntime-web', 'dist');
   const setWasmHeaders = (res: express.Response, filePath: string) => {
     if (filePath.endsWith('.wasm')) {
       res.setHeader('Content-Type', 'application/wasm');
@@ -417,17 +364,7 @@ async function startServer() {
     res.status(404).type('text/plain').send('MediaPipe WASM asset not found');
   });
 
-  const distOrtWasmDir = path.join(APP_DIR, 'dist', 'ort-wasm');
-  if (fs.existsSync(ortWasmDir)) {
-    app.use('/ort-wasm', express.static(ortWasmDir, { setHeaders: setWasmHeaders }));
-  } else if (fs.existsSync(distOrtWasmDir)) {
-    app.use('/ort-wasm', express.static(distOrtWasmDir, { setHeaders: setWasmHeaders }));
-  }
-  app.use('/ort-wasm', (_req, res) => {
-    res.status(404).type('text/plain').send('ONNX Runtime WASM asset not found');
-  });
-
-  // Ensure initial blank db.json exists if missing (and preserve corrupt db.json safely on startup)
+  // Bootstrap SQLite store and migrate any existing db.json on startup
   try {
     loadOrBootstrapDb(loadPlanAndSyllabus().plan, { bootstrapIfCorrupt: true });
   } catch (err) {
@@ -555,17 +492,10 @@ async function startServer() {
       const mode = body.mode || 'upload';
 
       await runSerializedWrite(async () => {
-        const rawExistingDb = readJsonFileSafe<Partial<WorklogDB>>(DB_FILE);
-        const existingRev = rawExistingDb?.rev;
-        const currentRev = Number(existingRev) || 1;
-        const loadMigratedExistingDb = (): Partial<WorklogDB> => {
-          if (!rawExistingDb) return createEmptyWorklogDb();
-          const resMig = migrateToCurrent(rawExistingDb);
-          if (resMig.migratedFrom !== null) {
-            writePreMigrationBackupSync(DB_FILE, BACKUPS_DIR, resMig.migratedFrom);
-          }
-          return resMig.raw;
-        };
+        const currentPlan = loadPlanAndSyllabus().plan;
+        const currentDb = loadOrBootstrapDb(currentPlan);
+        const currentRev = Number(currentDb.rev) || 1;
+        const loadMigratedExistingDb = (): Partial<WorklogDB> => currentDb;
 
         if (mode === 'reset_blank' || mode === 'reset_seed') {
           removeFileIfExists(PLAN_CUSTOM_FILE);
@@ -1217,6 +1147,180 @@ async function startServer() {
       source: 'not_found',
       meanings: [],
     });
+  });
+
+  // Local video wallpaper metadata registration + Range-capable disk streaming (Electron / desktop loopback mode)
+  app.get('/api/wallpapers', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const items = sqliteStore.listVideoWallpapers().map((rec) => ({
+      id: rec.id,
+      name: rec.name,
+      source: 'local' as const,
+      url: `/api/wallpapers/stream?id=${encodeURIComponent(rec.id)}`,
+      filePath: rec.filePath,
+      addedAt: rec.addedAt,
+    }));
+    res.json({ items });
+  });
+
+  app.post('/api/wallpapers/register', (req, res) => {
+    if (!isLoopbackBind) {
+      res.status(403).json({ error: 'Local wallpaper registration is only permitted in loopback desktop mode.' });
+      return;
+    }
+    try {
+      const body = req.body as {
+        files?: Array<{ id?: string; filePath: string; name?: string }>;
+        replaceExisting?: boolean;
+      };
+      if (!body || !Array.isArray(body.files)) {
+        res.status(400).json({ error: 'Expected { files: [...] }' });
+        return;
+      }
+      const registered = sqliteStore.registerVideoWallpapers(
+        body.files.slice(0, 200),
+        Boolean(body.replaceExisting)
+      );
+      res.json({
+        items: registered.map((rec) => ({
+          id: rec.id,
+          name: rec.name,
+          source: 'local' as const,
+          url: `/api/wallpapers/stream?id=${encodeURIComponent(rec.id)}`,
+          filePath: rec.filePath,
+          addedAt: rec.addedAt,
+        })),
+      });
+    } catch (err) {
+      res.status(400).json({ error: String((err as Error)?.message || err) });
+    }
+  });
+
+  app.delete('/api/wallpapers', (req, res) => {
+    if (!isLoopbackBind) {
+      res.status(403).json({ error: 'Local wallpaper modification is only permitted in loopback desktop mode.' });
+      return;
+    }
+    const id = typeof req.query.id === 'string' ? req.query.id.trim() : '';
+    const all = req.query.all === '1' || req.query.all === 'true';
+    if (all) {
+      sqliteStore.clearVideoWallpapers();
+    } else if (id) {
+      sqliteStore.deleteVideoWallpaper(id);
+    }
+    res.json({ ok: true });
+  });
+
+  app.get('/api/wallpapers/stream', (req, res) => {
+    const id = typeof req.query.id === 'string' ? req.query.id.trim() : '';
+    if (!id) {
+      res.status(400).type('text/plain').send('Missing wallpaper id');
+      return;
+    }
+    const rec = sqliteStore.getVideoWallpaper(id);
+    if (!rec) {
+      res.status(404).type('text/plain').send('Wallpaper video not found');
+      return;
+    }
+    const mimeType = getAllowedVideoMimeType(rec.filePath) || rec.mimeType || 'video/mp4';
+    let stat: fs.Stats;
+    try {
+      const realPath = fs.realpathSync(rec.filePath);
+      if (!getAllowedVideoMimeType(realPath)) {
+        res.status(403).type('text/plain').send('Disallowed media file type');
+        return;
+      }
+      stat = fs.statSync(realPath);
+      if (!stat.isFile()) {
+        res.status(404).type('text/plain').send('Wallpaper file missing');
+        return;
+      }
+      const totalSize = stat.size;
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'private, max-age=3600');
+      res.setHeader('Content-Type', mimeType);
+
+      const rangeHeader = typeof req.headers.range === 'string' ? req.headers.range.trim() : '';
+      if (rangeHeader) {
+        const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader);
+        if (!match) {
+          res.status(416).setHeader('Content-Range', `bytes */${totalSize}`).end();
+          return;
+        }
+        const rawStart = match[1];
+        const rawEnd = match[2];
+        let start: number;
+        let end: number;
+        if (rawStart === '' && rawEnd !== '') {
+          const suffixLen = Number(rawEnd);
+          start = Math.max(0, totalSize - suffixLen);
+          end = Math.max(0, totalSize - 1);
+        } else {
+          start = Number(rawStart);
+          end = rawEnd === '' ? totalSize - 1 : Math.min(totalSize - 1, Number(rawEnd));
+        }
+        if (
+          !Number.isInteger(start) ||
+          !Number.isInteger(end) ||
+          start < 0 ||
+          start >= totalSize ||
+          start > end
+        ) {
+          res.status(416).setHeader('Content-Range', `bytes */${totalSize}`).end();
+          return;
+        }
+        const chunkSize = end - start + 1;
+        res.status(206);
+        res.setHeader('Content-Range', `bytes ${start}-${end}/${totalSize}`);
+        res.setHeader('Content-Length', String(chunkSize));
+        const stream = fs.createReadStream(realPath, { start, end });
+        stream.on('error', () => {
+          if (!res.headersSent) res.status(500).end();
+          else res.destroy();
+        });
+        res.on('close', () => stream.destroy());
+        stream.pipe(res);
+        return;
+      }
+
+      res.status(200);
+      res.setHeader('Content-Length', String(totalSize));
+      const stream = fs.createReadStream(realPath);
+      stream.on('error', () => {
+        if (!res.headersSent) res.status(500).end();
+        else res.destroy();
+      });
+      res.on('close', () => stream.destroy());
+      stream.pipe(res);
+    } catch {
+      if (!res.headersSent) {
+        res.status(404).type('text/plain').send('Wallpaper file unavailable on disk');
+      }
+    }
+  });
+
+  // Tamper-resistant P2P Leaderboard offline cache endpoints
+  app.get('/api/leaderboard/peers', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ peers: sqliteStore.listLeaderboardPeers() });
+  });
+
+  app.post('/api/leaderboard/peers', async (req, res) => {
+    try {
+      const check = await verifyLeaderboardPacket(req.body);
+      if (!check.valid || !check.packet) {
+        res.status(400).json({ error: check.reason || 'Invalid signed leaderboard packet.' });
+        return;
+      }
+      const upsertRes = sqliteStore.upsertLeaderboardPeer(check.packet);
+      if (!upsertRes.accepted) {
+        res.status(409).json({ error: upsertRes.reason || 'Stale sequence number.' });
+        return;
+      }
+      res.json({ ok: true, peer: check.packet, peers: sqliteStore.listLeaderboardPeers() });
+    } catch (err) {
+      res.status(400).json({ error: String((err as Error)?.message || err) });
+    }
   });
 
   // Never let unknown /api/* paths fall through to SPA index.html

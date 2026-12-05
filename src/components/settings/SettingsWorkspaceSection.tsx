@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   Clock,
@@ -30,6 +30,7 @@ interface SettingsWorkspaceSectionProps {
   db: WorklogDB;
   hasUnsavedChanges?: boolean;
   isSavingWorkspace?: boolean;
+  highlightExperimentalNonce?: number;
   onToggleAutosave?: (enabled: boolean) => void;
   onToggleExperimentalFeatures?: (enabled: boolean) => void;
   onSaveWorkspaceNow?: () => Promise<boolean> | void;
@@ -52,6 +53,7 @@ export const SettingsWorkspaceSection: React.FC<SettingsWorkspaceSectionProps> =
   db,
   hasUnsavedChanges,
   isSavingWorkspace,
+  highlightExperimentalNonce = 0,
   onToggleAutosave,
   onToggleExperimentalFeatures,
   onSaveWorkspaceNow,
@@ -65,6 +67,26 @@ export const SettingsWorkspaceSection: React.FC<SettingsWorkspaceSectionProps> =
   const { lang, t } = useI18n();
   const isSi = lang === 'si';
   const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [experimentalHighlighted, setExperimentalHighlighted] = useState(false);
+  const experimentalRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!highlightExperimentalNonce) return;
+    const scrollTimer = window.setTimeout(() => {
+      experimentalRef.current?.scrollIntoView({
+        behavior: appearance.scrollBehavior === 'instant' ? 'auto' : 'smooth',
+        block: 'center',
+      });
+    }, 60);
+    setExperimentalHighlighted(true);
+    const clearTimer = window.setTimeout(() => {
+      setExperimentalHighlighted(false);
+    }, 1050);
+    return () => {
+      window.clearTimeout(scrollTimer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [highlightExperimentalNonce, appearance.scrollBehavior]);
 
   return (
     <>
@@ -623,7 +645,15 @@ export const SettingsWorkspaceSection: React.FC<SettingsWorkspaceSectionProps> =
       </div>
 
       {/* Experimental Features Toggle Card */}
-      <div className="glass-subtle space-y-2.5 rounded-xl p-4">
+      <div
+        id="settings-experimental-section"
+        ref={experimentalRef}
+        className={`glass-subtle space-y-2.5 rounded-xl p-4 transition-all duration-300 ${
+          experimentalHighlighted
+            ? 'ring-2 ring-amber-400/90 shadow-lg shadow-amber-500/20'
+            : ''
+        }`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="section-heading">

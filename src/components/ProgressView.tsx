@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, FileSpreadsheet, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type {
@@ -20,6 +20,8 @@ import {
 import { computeWeightPlateauDiagnostic, getSubjectDisplayName } from '../lib/studyEngine.ts';
 import { calcUnitStats, computeStats, getBlockEffectiveSec, isPaperBlock } from '../lib/xp.ts';
 import { getRankLabelI18n, getSubjectLabelI18n, type Language } from '../lib/i18n.ts';
+import { saveTextExport } from '../lib/storageApi.ts';
+import { readSessionJSON, writeSessionJSON } from '../lib/safeStorage.ts';
 import { useI18n } from '../hooks/useI18n.ts';
 import { AnimatedCircularProgressBar, MagicCard, NumberTicker } from './magicui.tsx';
 import { BlurText } from './reactbits.tsx';
@@ -84,7 +86,17 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   const paperClasses = db.paperClasses || [];
   const termTests = db.termTests || [];
 
-  const [activeClassId, setActiveClassId] = useState<string>(paperClasses[0]?.id || 'pc_maths');
+  const initialProgressUi = useMemo(
+    () =>
+      readSessionJSON<{ activeClassId?: string; activeTermNum?: 1 | 2 | 3 | 4 | 5 | 6 }>(
+        'tantra_progress_ui_v1',
+        {}
+      ),
+    []
+  );
+  const [activeClassId, setActiveClassId] = useState<string>(
+    () => initialProgressUi.activeClassId || paperClasses[0]?.id || 'pc_maths'
+  );
   const [showNewClassForm, setShowNewClassForm] = useState(false);
   const [newClassName, setNewClassName] = useState('');
   const [newClassSubjectLabel, setNewClassSubjectLabel] = useState<string>(subjectOptions[0] || 'Maths');
@@ -106,7 +118,13 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   const [paperNotes, setPaperNotes] = useState('');
 
   // Term test active tab & custom subject adder
-  const [activeTermNum, setActiveTermNum] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
+  const [activeTermNum, setActiveTermNum] = useState<1 | 2 | 3 | 4 | 5 | 6>(() => {
+    const t = initialProgressUi.activeTermNum;
+    return t && t >= 1 && t <= 6 ? t : 1;
+  });
+  useEffect(() => {
+    writeSessionJSON('tantra_progress_ui_v1', { activeClassId, activeTermNum });
+  }, [activeClassId, activeTermNum]);
   const [newTermSubjName, setNewTermSubjName] = useState('');
   const [newTermSubjGot, setNewTermSubjGot] = useState(70);
   const [newTermSubjTotal, setNewTermSubjTotal] = useState(100);
@@ -245,13 +263,13 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     };
 
   const handleExportJson = () => {
-    const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `tantra-nous-db-${today}.json`;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    void saveTextExport({
+      filename: `tantra-nous-db-${today}.json`,
+      content: JSON.stringify(db, null, 2),
+      mimeType: 'application/json',
+      filterName: 'Tantra Nous Database JSON',
+      extensions: ['json'],
+    });
   };
 
   const handleExportCsv = () => {
@@ -268,13 +286,13 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
       const safeNotes = `"${String(day.notes || '').replace(/"/g, '""')}"`;
       rows.push(`${dk},${day.track},${(sec / 3600).toFixed(2)},${papers},${day.questionsDone || 0},${safeNotes}`);
     }
-    const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `tantra-nous-history-${today}.csv`;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    void saveTextExport({
+      filename: `tantra-nous-history-${today}.csv`,
+      content: rows.join('\n'),
+      mimeType: 'text/csv',
+      filterName: 'CSV History',
+      extensions: ['csv'],
+    });
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {

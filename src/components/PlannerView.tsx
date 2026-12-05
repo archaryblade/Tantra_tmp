@@ -50,6 +50,7 @@ import {
 import { SpotlightCard } from './reactbits.tsx';
 import { AppSelect } from './ui.tsx';
 import type { WizardFlow } from './GuidedTaskWizard.tsx';
+import { readSessionJSON, writeSessionJSON } from '../lib/safeStorage.ts';
 import { computeBehavioralAnalytics } from '../lib/studyEngine.ts';
 import type {
   DailyBodyCheckIn,
@@ -543,7 +544,13 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   const [paperFixRule, setPaperFixRule] = useState('');
   const [paperRootCause, setPaperRootCause] = useState<MistakeRootCause | ''>('');
   const [paperGateErr, setPaperGateErr] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<'day' | 'week'>('day');
+  const [viewMode, setViewMode] = useState<'day' | 'week'>(() => {
+    const saved = readSessionJSON<{ viewMode?: 'day' | 'week' }>('tantra_planner_ui_v1', {});
+    return saved.viewMode === 'week' ? 'week' : 'day';
+  });
+  useEffect(() => {
+    writeSessionJSON('tantra_planner_ui_v1', { viewMode });
+  }, [viewMode]);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [expandedWhyId, setExpandedWhyId] = useState<string | null>(null);
   const [customDurInput, setCustomDurInput] = useState<string>('');
@@ -4058,7 +4065,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           )}
         </div>
 
-        {/* Right Sidebar: 3-Block Daily Paper Log + 4-Pillar Balance + V-Taper Routine */}
+        {/* Right Sidebar: 3-Block Daily Paper Log + 4-Pillar Balance + Strength Training Routine */}
         <aside className="space-y-4 lg:col-span-4">
           {/* 3-Block Daily Paper Log (MCQ / Structured / Essay with Marks — clean hairline dividers, zero nested card-soup) */}
           <MagicCard className="rounded-2xl p-5">

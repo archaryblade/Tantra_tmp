@@ -374,6 +374,13 @@ if (fs.existsSync(wasmNodeSrc)) {
   fs.cpSync(wasmSrc, wasmDst, { recursive: true });
 }
 
+const agentSrc = path.join(ROOT, 'scripts', 'portal-host-agent.mjs');
+if (fs.existsSync(agentSrc)) {
+  const runtimeScriptsDir = path.join(RUNTIME_DIR, 'scripts');
+  fs.mkdirSync(runtimeScriptsDir, { recursive: true });
+  fs.copyFileSync(agentSrc, path.join(runtimeScriptsDir, 'portal-host-agent.mjs'));
+}
+
 console.log('[5/5] Verifying server.cjs + server.jsc under Electron V8 runtime...');
 await smokeTestBytenodeServer(electronBinary, RUNTIME_DIR);
 

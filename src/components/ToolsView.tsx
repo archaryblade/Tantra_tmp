@@ -13,7 +13,7 @@ import type { AnimationLevel, PlanConfig, ScheduleBlock, WorklogDB } from '../ty
 import type { WakefulController } from '../hooks/useWakeful.ts';
 import type { StudyAudioToolsController } from '../hooks/useStudyAudioTools.ts';
 import type { BodyDoublingController } from '../hooks/useBodyDoubling.ts';
-import type { ParakeetVoiceController } from '../lib/parakeetVoiceEngine.ts';
+import type { PeerLeaderboardController } from '../lib/controllerTypes.ts';
 import {
   getSessionPresetsLocalized,
   isTemptationBundleTimerActive,
@@ -43,6 +43,7 @@ interface ToolsViewProps {
   wakeful: WakefulController;
   audioTools: StudyAudioToolsController;
   bodyDoubling: BodyDoublingController;
+  leaderboard: PeerLeaderboardController;
   cognitiveState: LiveCognitiveState;
   animations?: AnimationLevel;
   requestedToolId?: string | null;
@@ -66,7 +67,6 @@ interface ToolsViewProps {
   onPausePaperHubSession?: (paperId: string) => void;
   onDonePaperHubSession?: (paperId: string) => boolean;
   onOpenExperimentalSettings?: () => void;
-  parakeetVoice?: ParakeetVoiceController;
   requestedDictionaryWord?: string | null;
   onClearRequestedDictionaryWord?: () => void;
   onLookupDictionaryWord?: (word: string) => void;
@@ -81,6 +81,7 @@ export const ToolsView: React.FC<ToolsViewProps> = ({
   wakeful,
   audioTools,
   bodyDoubling,
+  leaderboard,
   cognitiveState,
   animations = 'smooth',
   requestedToolId,
@@ -99,7 +100,6 @@ export const ToolsView: React.FC<ToolsViewProps> = ({
   onPausePaperHubSession,
   onDonePaperHubSession,
   onOpenExperimentalSettings,
-  parakeetVoice,
   requestedDictionaryWord,
   onClearRequestedDictionaryWord,
   onLookupDictionaryWord,
@@ -172,6 +172,7 @@ export const ToolsView: React.FC<ToolsViewProps> = ({
       wakeful,
       audioTools,
       bodyDoubling,
+      leaderboard,
       cognitiveState,
       mutateDb,
       showToast,
@@ -185,7 +186,7 @@ export const ToolsView: React.FC<ToolsViewProps> = ({
       onStartPaperHubSession,
       onPausePaperHubSession,
       onDonePaperHubSession,
-      parakeetVoice,
+      onOpenExperimentalSettings,
       requestedDictionaryWord,
       onClearRequestedDictionaryWord,
       onLookupDictionaryWord,
@@ -201,6 +202,7 @@ export const ToolsView: React.FC<ToolsViewProps> = ({
       animations,
       audioTools,
       bodyDoubling,
+      leaderboard,
       cognitiveState,
       db,
       globalMuted,
@@ -208,6 +210,7 @@ export const ToolsView: React.FC<ToolsViewProps> = ({
       onClearRequestedDictionaryWord,
       onDonePaperHubSession,
       onLookupDictionaryWord,
+      onOpenExperimentalSettings,
       onPausePaperHubSession,
       onQuickAddStudyBlock,
       onSetPaperHubGuardActive,
@@ -215,7 +218,6 @@ export const ToolsView: React.FC<ToolsViewProps> = ({
       onTakeBreak,
       onUndoAutoPilot,
       paperHubGuardActive,
-      parakeetVoice,
       plan,
       requestedDictionaryWord,
       selectedDate,
@@ -389,8 +391,15 @@ export const ToolsView: React.FC<ToolsViewProps> = ({
                       <div className="flex min-w-0 items-center gap-2.5">
                         <Icon className={`h-4 w-4 shrink-0 ${isAdded ? 'accent-text' : 'text-slate-400'}`} />
                         <div className="min-w-0">
-                          <div className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
-                            {pluginTitle}
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
+                              {pluginTitle}
+                            </span>
+                            {plugin.id === 'sleep_detector' && (
+                              <span className="shrink-0 rounded bg-amber-500/15 px-1 py-0.5 font-mono text-[9px] font-semibold uppercase text-amber-700 dark:text-amber-300">
+                                {lang === 'si' ? 'පර්යේ.' : 'EXP'}
+                              </span>
+                            )}
                           </div>
                           <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                             {pluginSub}
@@ -648,8 +657,15 @@ export const ToolsView: React.FC<ToolsViewProps> = ({
                         )}
                       </span>
                       {!sidebarCollapsed && (
-                        <span className="truncate whitespace-nowrap text-xs font-semibold">
-                          {pluginTitle}
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="truncate whitespace-nowrap text-xs font-semibold">
+                            {pluginTitle}
+                          </span>
+                          {plugin.id === 'sleep_detector' && (
+                            <span className="shrink-0 rounded bg-amber-500/15 px-1 py-0.5 font-mono text-[9px] font-semibold uppercase text-amber-700 dark:text-amber-300">
+                              EXP
+                            </span>
+                          )}
                         </span>
                       )}
                     </button>

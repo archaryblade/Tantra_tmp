@@ -29,17 +29,9 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
-          const ortSrc = path.resolve(__dirname, 'node_modules/onnxruntime-web/dist');
-          const ortDest = path.resolve(distDir, 'ort-wasm');
-          if (fs.existsSync(distDir) && fs.existsSync(ortSrc)) {
-            fs.cpSync(ortSrc, ortDest, {recursive: true, force: true});
-          }
         },
       },
     ],
-    optimizeDeps: {
-      exclude: ['onnxruntime-web', 'parakeet.js'],
-    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

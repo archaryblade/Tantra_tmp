@@ -1,13 +1,22 @@
 import React, { useState } from 'react';
 import {
   AlertCircle,
+  BookOpen,
   CalendarClock,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Copy,
   Database,
+  Download,
   FileJson,
   Upload,
 } from 'lucide-react';
+import {
+  MINIMAL_PLAN_TEMPLATE_JSON,
+  MINIMAL_SYLLABUS_TEMPLATE_JSON,
+} from '../../lib/builtinSyllabus.ts';
 import type {
   AcademicProfile,
   PlanConfig,
@@ -71,6 +80,30 @@ export const SetupImportPanel: React.FC<SetupImportPanelProps> = ({
     syllabus?: string;
   }>({});
   const [applyingImport, setApplyingImport] = useState(false);
+  const [showSchemaGuide, setShowSchemaGuide] = useState(false);
+  const [copiedSchema, setCopiedSchema] = useState<'plan' | 'syllabus' | null>(null);
+
+  const handleCopyTemplate = async (kind: 'plan' | 'syllabus') => {
+    const payload = kind === 'plan' ? MINIMAL_PLAN_TEMPLATE_JSON : MINIMAL_SYLLABUS_TEMPLATE_JSON;
+    try {
+      await navigator.clipboard.writeText(payload);
+      setCopiedSchema(kind);
+      window.setTimeout(() => setCopiedSchema((cur) => (cur === kind ? null : cur)), 1800);
+    } catch {
+      // Clipboard blocked in restricted context; download button remains available
+    }
+  };
+
+  const handleDownloadTemplate = (kind: 'plan' | 'syllabus') => {
+    const payload = kind === 'plan' ? MINIMAL_PLAN_TEMPLATE_JSON : MINIMAL_SYLLABUS_TEMPLATE_JSON;
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = kind === 'plan' ? 'plan.sample.json' : 'syllabus.sample.json';
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   const handleStageFile = async (
     slot: 'data' | 'plan' | 'syllabus',
@@ -438,6 +471,135 @@ export const SetupImportPanel: React.FC<SetupImportPanelProps> = ({
           </button>
         </div>
       )}
+
+      {/* Beginner-Friendly Custom JSON Schema Guide */}
+      <div className="mt-3 border-t border-slate-200/60 pt-3 dark:border-white/10">
+        <button
+          type="button"
+          onClick={() => setShowSchemaGuide((v) => !v)}
+          className="flex w-full items-center justify-between gap-2 text-left text-xs font-semibold text-slate-800 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <BookOpen className="accent-text h-3.5 w-3.5" />
+            {isSi
+              ? 'ඔබේම plan.json සහ syllabus.json සාදාගන්නා ආකාරය (ආදර්ශ ගොනු සහිතයි)'
+              : 'How to Create Custom plan.json & syllabus.json Files (Templates & Field Guide)'}
+          </span>
+          {showSchemaGuide ? (
+            <ChevronDown className="h-4 w-4 text-slate-400" />
+          ) : (
+            <ChevronRight className="h-4 w-4 text-slate-400" />
+          )}
+        </button>
+
+        {showSchemaGuide && (
+          <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+            {/* plan.json guide */}
+            <div className="glass-panel flex flex-col justify-between rounded-xl p-3 space-y-2.5">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">
+                    plan.json
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyTemplate('plan')}
+                      className="glass-subtle inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold text-slate-700 hover:brightness-110 dark:text-slate-200"
+                    >
+                      {copiedSchema === 'plan' ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+                      <span>{copiedSchema === 'plan' ? (isSi ? 'පිටපත් විය' : 'Copied') : (isSi ? 'පිටපත්' : 'Copy')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadTemplate('plan')}
+                      className="glass-subtle inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold text-slate-700 hover:brightness-110 dark:text-slate-200"
+                    >
+                      <Download className="h-3 w-3" />
+                      <span>{isSi ? 'බාගන්න' : 'Sample'}</span>
+                    </button>
+                  </div>
+                </div>
+                <ul className="space-y-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                  <li>
+                    <code className="font-mono font-semibold text-slate-900 dark:text-white">meta</code>:{' '}
+                    {isSi
+                      ? 'සැලසුමේ නම, විභාග දිනය (YYYY-MM-DD) සහ ඉලක්ක ප්‍රශ්න පත්‍ර ගණන.'
+                      : 'Title, dates (YYYY-MM-DD), and past paper goal.'}
+                  </li>
+                  <li>
+                    <code className="font-mono font-semibold text-slate-900 dark:text-white">week.class / week.home</code>:{' '}
+                    {isSi
+                      ? 'දෛනික කාල සැසි (time: "08:00-10:00", cat, title).'
+                      : 'Time blocks per weekday (mon..sun) or default home day.'}
+                  </li>
+                  <li>
+                    <code className="font-mono font-semibold text-slate-900 dark:text-white">scheduler.cutoff</code>:{' '}
+                    {isSi
+                      ? 'මධ්‍යම රාත්‍රියේ සිට මිනිත්තු වලින් නින්දට යන වේලාව (උදා: 1380 = රාත්‍රී 11:00).'
+                      : 'Sleep cutoff in minutes from midnight (e.g. 1380 = 11:00 PM).'}
+                  </li>
+                </ul>
+              </div>
+              <pre className="learnos-scroll max-h-40 overflow-auto rounded-lg bg-slate-950/85 p-2.5 font-mono text-[10px] leading-snug text-slate-200">
+                {MINIMAL_PLAN_TEMPLATE_JSON}
+              </pre>
+            </div>
+
+            {/* syllabus.json guide */}
+            <div className="glass-panel flex flex-col justify-between rounded-xl p-3 space-y-2.5">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">
+                    syllabus.json
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyTemplate('syllabus')}
+                      className="glass-subtle inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold text-slate-700 hover:brightness-110 dark:text-slate-200"
+                    >
+                      {copiedSchema === 'syllabus' ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+                      <span>{copiedSchema === 'syllabus' ? (isSi ? 'පිටපත් විය' : 'Copied') : (isSi ? 'පිටපත්' : 'Copy')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadTemplate('syllabus')}
+                      className="glass-subtle inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold text-slate-700 hover:brightness-110 dark:text-slate-200"
+                    >
+                      <Download className="h-3 w-3" />
+                      <span>{isSi ? 'බාගන්න' : 'Sample'}</span>
+                    </button>
+                  </div>
+                </div>
+                <ul className="space-y-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                  <li>
+                    <code className="font-mono font-semibold text-slate-900 dark:text-white">physics / chemistry / maths</code>:{' '}
+                    {isSi
+                      ? 'එක් එක් විෂය යටතේ units ලැයිස්තුව අඩංගු වේ.'
+                      : 'Top-level subject groups holding a units array.'}
+                  </li>
+                  <li>
+                    <code className="font-mono font-semibold text-slate-900 dark:text-white">units[]</code>:{' '}
+                    {isSi
+                      ? 'අනන්‍ය id (උදා: ph01), title සහ කාලපරිච්ඡේද (periods).'
+                      : 'Each unit needs unique id (e.g. ph01), title & periods.'}
+                  </li>
+                  <li>
+                    <code className="font-mono font-semibold text-slate-900 dark:text-white">levels[]</code>:{' '}
+                    {isSi
+                      ? 'පාඩම් කොටස් (level: "1.1", lesson, topics[]).'
+                      : 'Competency lessons with level code, lesson title & topics list.'}
+                  </li>
+                </ul>
+              </div>
+              <pre className="learnos-scroll max-h-40 overflow-auto rounded-lg bg-slate-950/85 p-2.5 font-mono text-[10px] leading-snug text-slate-200">
+                {MINIMAL_SYLLABUS_TEMPLATE_JSON}
+              </pre>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

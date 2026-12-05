@@ -90,7 +90,7 @@ export const WallpaperBackdrop: React.FC<WallpaperBackdropProps> = ({
     }
   }, [appearance.activeVideoId, playlist, playingId]);
 
-  // Lazy-load ONLY the currently active local video blob and revoke any previous URL
+  // Lazy-load ONLY the currently active IndexedDB blob (skip for disk-streamed URLs) and revoke any previous URL
   useEffect(() => {
     let cancelled = false;
     const revokePrevious = () => {
@@ -100,7 +100,10 @@ export const WallpaperBackdrop: React.FC<WallpaperBackdropProps> = ({
       }
     };
 
-    if (!isVideoMode || !targetVideoItem || targetVideoItem.source !== 'local') {
+    const usesDirectStream =
+      Boolean(targetVideoItem?.url && targetVideoItem.url.startsWith('/api/wallpapers/stream'));
+
+    if (!isVideoMode || !targetVideoItem || targetVideoItem.source !== 'local' || usesDirectStream) {
       revokePrevious();
       setActiveLocalSrc(null);
       return;
@@ -146,6 +149,9 @@ export const WallpaperBackdrop: React.FC<WallpaperBackdropProps> = ({
   const currentSrc = useMemo(() => {
     if (!targetVideoItem) return '';
     if (targetVideoItem.source === 'url') return targetVideoItem.url || '';
+    if (targetVideoItem.url && targetVideoItem.url.startsWith('/api/wallpapers/stream')) {
+      return targetVideoItem.url;
+    }
     return activeLocalSrc?.id === targetVideoItem.id ? activeLocalSrc.url : '';
   }, [targetVideoItem, activeLocalSrc]);
 

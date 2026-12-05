@@ -845,14 +845,32 @@ function writePersistedAudioTimers(state: PersistedAudioTimers): void {
   writeJSON(AUDIO_TIMER_STORAGE_KEY, state);
 }
 
+const AUDIO_PREFS_STORAGE_KEY = 'learnos_audio_prefs_v1';
+
+interface PersistedAudioPrefs {
+  autoStartChimeOnLaunch: boolean;
+}
+
+function readPersistedAudioPrefs(): PersistedAudioPrefs {
+  const parsed = readJSON<Partial<PersistedAudioPrefs> | null>(AUDIO_PREFS_STORAGE_KEY, null);
+  return {
+    autoStartChimeOnLaunch: Boolean(parsed?.autoStartChimeOnLaunch),
+  };
+}
+
+function writePersistedAudioPrefs(prefs: PersistedAudioPrefs): void {
+  writeJSON(AUDIO_PREFS_STORAGE_KEY, prefs);
+}
+
 const TEMPTATION_BUNDLE_STORAGE_KEY = 'learnos_temptation_bundle_v1';
 
 export function useStudyAudioTools(options?: { bundleTimerActive?: boolean }): StudyAudioToolsController {
+  const initialAutoStartChime = useMemo(() => readPersistedAudioPrefs().autoStartChimeOnLaunch, []);
   const initialTimers = useMemo(() => {
     const saved = readPersistedAudioTimers();
     const now = Date.now();
     const chimeInt = saved?.chimeIntervalMin ?? 25;
-    let chimeAct = Boolean(saved?.chimeActive);
+    let chimeAct = initialAutoStartChime && Boolean(saved?.chimeActive);
     let chimeRem = chimeInt * 60;
     let chimeEnd = saved?.chimeEndAt ?? null;
     if (chimeAct && chimeEnd) {
@@ -865,24 +883,9 @@ export function useStudyAudioTools(options?: { bundleTimerActive?: boolean }): S
         chimeEnd = chimeEnd + missedCycles * intervalMs;
         chimeRem = Math.max(1, Math.ceil((chimeEnd - now) / 1000));
       }
-    } else if (!chimeAct) {
-      chimeEnd = null;
-    }
-
-    let sleepTot = saved?.sleepTimerTotalMin ?? 0;
-    let sleepRem = 0;
-    let sleepEnd = saved?.sleepTimerEndAt ?? null;
-    if (sleepTot > 0 && sleepEnd) {
-      const rem = Math.ceil((sleepEnd - now) / 1000);
-      if (rem > 0) {
-        sleepRem = rem;
-      } else {
-        sleepTot = 0;
-        sleepEnd = null;
-      }
     } else {
-      sleepTot = 0;
-      sleepEnd = null;
+      chimeAct = false;
+      chimeEnd = null;
     }
 
     return {
@@ -890,11 +893,11 @@ export function useStudyAudioTools(options?: { bundleTimerActive?: boolean }): S
       chimeAct,
       chimeRem,
       chimeEnd,
-      sleepTot,
-      sleepRem,
-      sleepEnd,
+      sleepTot: 0,
+      sleepRem: 0,
+      sleepEnd: null as number | null,
     };
-  }, []);
+  }, [initialAutoStartChime]);
 
   const [soundVolumes, setSoundVolumes] = useState<MoodistSoundVolumes>({
     ...DEFAULT_SOUND_VOLUMES,
@@ -912,6 +915,12 @@ export function useStudyAudioTools(options?: { bundleTimerActive?: boolean }): S
   const [chimeActive, setChimeActive] = useState<boolean>(initialTimers.chimeAct);
   const [chimeRemainingSec, setChimeRemainingSec] = useState<number>(initialTimers.chimeRem);
   const [chimesTriggered, setChimesTriggered] = useState<number>(0);
+  const [autoStartChimeOnLaunch, setAutoStartChimeOnLaunchState] = useState<boolean>(initialAutoStartChime);
+
+  const setAutoStartChimeOnLaunch = useCallback((enabled: boolean) => {
+    setAutoStartChimeOnLaunchState(enabled);
+    writePersistedAudioPrefs({ autoStartChimeOnLaunch: enabled });
+  }, []);
 
   // Temptation Bundling — lock reward YouTube / audio to active paper or workout timer
   const [temptationBundlingEnabled, setTemptationBundlingEnabledState] = useState<boolean>(() =>
@@ -1355,6 +1364,8 @@ export function useStudyAudioTools(options?: { bundleTimerActive?: boolean }): S
     chimeActive,
     chimeRemainingSec,
     chimesTriggered,
+    autoStartChimeOnLaunch,
+    setAutoStartChimeOnLaunch,
     startChime,
     stopChime,
     toggleChime,

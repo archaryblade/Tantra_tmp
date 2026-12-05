@@ -54,13 +54,6 @@ export function setEnabledTools(draft: WorklogDB, args: { toolIds: string[] }): 
   draft.enabledTools = args.toolIds;
 }
 
-export function setParakeetVoiceConfig(
-  draft: WorklogDB,
-  args: { config: NonNullable<WorklogDB['parakeetVoiceConfig']> }
-): void {
-  draft.parakeetVoiceConfig = args.config;
-}
-
 export function setSoundMuted(draft: WorklogDB, args: { muted: boolean }): void {
   draft.soundMuted = args.muted;
 }

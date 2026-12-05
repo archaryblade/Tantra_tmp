@@ -40,11 +40,21 @@ import {
   isValidDictionaryQuery,
 } from '../src/lib/dictionaryEngine.ts';
 import {
-  PARAKEET_ENGLISH_MODEL_ID,
-  formatBytesCompact,
-  mergePcmChunks,
-  resampleTo16kMono,
-} from '../src/lib/parakeetVoiceEngine.ts';
+  DEFAULT_LEADERBOARD_PRIVACY,
+  buildSignedLeaderboardPacket,
+  computeLocalLeaderboardBuckets,
+  mergeLeaderboardPeers,
+  verifyLeaderboardPacket,
+} from '../src/lib/leaderboard.ts';
+import {
+  LATEST_SYLLABUS_VERSION,
+  MINIMAL_PLAN_TEMPLATE_JSON,
+  MINIMAL_SYLLABUS_TEMPLATE_JSON,
+  SYLLABUS_CATALOG,
+  buildBuiltinPlan,
+  reconcileWorkspaceForSyllabusUpdate,
+  shouldAutoUpdateBuiltinSyllabus,
+} from '../src/lib/builtinSyllabus.ts';
 import {
   getDefaultEnabledToolIds,
   getExperimentalToolPlugins,
@@ -125,7 +135,7 @@ import {
   rolloverBlocksToTomorrow,
   undoLastCoachReplan,
 } from '../src/lib/scheduler.ts';
-import { addDays, formatDurationSec, formatHms, getTodayKey, setNowProvider } from '../src/lib/time.ts';
+import { addDays, formatDurationSec, formatHms, getTodayKey, parseClockStr, setNowProvider } from '../src/lib/time.ts';
 import { fmtDuration, fmtMinSec } from '../src/lib/format.ts';
 import { clamp } from '../src/lib/math.ts';
 import { readJSON, writeJSON } from '../src/lib/safeStorage.ts';
@@ -138,7 +148,7 @@ import {
   verifyAuditChainFull,
   verifySignedAuditProof,
 } from '../src/lib/trustAndGraph.ts';
-import { INTERFACE_STYLES, parseW3cTokensJson, resolveAppearance } from '../src/lib/themes.ts';
+import { DEFAULT_APPEARANCE, INTERFACE_STYLES, parseW3cTokensJson, resolveAppearance } from '../src/lib/themes.ts';
 import { MOODIST_CATEGORIES, MOODIST_SOUNDS } from '../src/hooks/useStudyAudioTools.ts';
 import { resolveEnabledToolIds } from '../src/tools/index.ts';
 import { parseOmrAnswerKey, scoreOmrQuestions } from '../src/lib/omr.ts';
@@ -1105,11 +1115,15 @@ async function main() {
     assert.equal(roundTripExp.experimentalFeaturesEnabled, true);
   });
 
-  await test('16. Parakeet Voice Input (EN), Dictionary helpers & Menu Bar applet config', () => {
+  await test('16. Leaderboard, Sleep Detector (Experimental), Dictionary helpers & Menu Bar applet config', () => {
     const defaults = getDefaultEnabledToolIds();
-    assert.ok(defaults.includes('voice_input'));
+    assert.equal(defaults.includes('voice_input'), false, 'Voice Input tool must be removed');
+    assert.ok(defaults.includes('leaderboard'), 'Leaderboard tool should be enabled by default');
     assert.ok(defaults.includes('dictionary'));
-    assert.equal(PARAKEET_ENGLISH_MODEL_ID, 'parakeet-tdt-0.6b-v2');
+
+    const experimentalIds = getExperimentalToolPlugins().map((p) => p.id);
+    assert.ok(experimentalIds.includes('sleep_detector'), 'Sleep Detector must remain registered as Experimental');
+    assert.equal(experimentalIds.includes('voice_input'), false);
 
     // Dictionary query sanitizer
     assert.equal(cleanDictionaryQuery('  Entropy!!  '), 'Entropy');
@@ -1118,27 +1132,11 @@ async function main() {
     assert.equal(isValidDictionaryQuery(''), false);
     assert.equal(isValidDictionaryQuery('12345'), false);
 
-    // Parakeet PCM resample & chunk merge
-    const tone48k = new Float32Array(480);
-    for (let i = 0; i < tone48k.length; i++) tone48k[i] = Math.sin(i * 0.05);
-    const down16k = resampleTo16kMono(tone48k, 48000);
-    assert.equal(down16k.length, 160);
-    const merged = mergePcmChunks([new Float32Array([0.1, 0.2]), new Float32Array([0.3])]);
-    assert.equal(merged.length, 3);
-    assert.equal(formatBytesCompact(650 * 1024 * 1024), '650 MB');
-    assert.equal(formatBytesCompact(2.5 * 1024 * 1024 * 1024), '2.50 GB');
-
-    // Sanitizer preserves valid dictionarySavedWords & parakeetVoiceConfig while rejecting junk
+    // Sanitizer preserves valid dictionarySavedWords & menuBar config while rejecting junk
     const sanitized = sanitizeWorklogDB(
       {
         ...createEmptyWorklogDb(),
         dictionarySavedWords: ['  Entropy ', 'Synthesis', '123-bad', 'entropy'],
-        parakeetVoiceConfig: {
-          variant: 'webgpu-hybrid',
-          inputMode: 'hold',
-          autoCopy: false,
-          deviceId: 'mic-abc',
-        },
         appearance: resolveAppearance({
           menuBar: {
             autoHide: false,
@@ -1149,7 +1147,6 @@ async function main() {
             showClock: true,
             showEndDay: true,
             showSearch: true,
-            showVoiceInput: false,
             showDictionary: true,
             showSound: true,
             showThemeToggle: true,
@@ -1161,11 +1158,6 @@ async function main() {
       createBlankPlanConfig()
     );
     assert.deepEqual(sanitized.dictionarySavedWords, ['entropy', 'synthesis']);
-    assert.equal(sanitized.parakeetVoiceConfig?.variant, 'webgpu-hybrid');
-    assert.equal(sanitized.parakeetVoiceConfig?.inputMode, 'hold');
-    assert.equal(sanitized.parakeetVoiceConfig?.autoCopy, false);
-    assert.equal(sanitized.parakeetVoiceConfig?.deviceId, 'mic-abc');
-    assert.equal(sanitized.appearance?.menuBar?.showVoiceInput, false);
     assert.equal(sanitized.appearance?.menuBar?.showDictionary, true);
   });
 
@@ -2573,9 +2565,232 @@ async function main() {
       const diag = computeWeightPlateauDiagnostic(floorDb, '2026-12-02');
       assert.equal(diag.plateauFlagged, true);
       assert.ok(Math.abs(diag.weightDelta14dKg ?? 99) < 0.25);
+
+      // Early-morning 4:00 AM parseClockStr check
+      assert.equal(parseClockStr('4:00 AM'), 240);
+      assert.equal(parseClockStr('04:00'), 240);
+      assert.equal(parseClockStr('3:59 AM'), 1679);
     } finally {
       setNowProvider(null);
     }
+  });
+
+  await test('31. P2P Leaderboard privacy defaults, signing, verification & anti-rollback', async () => {
+    // 1. All 5 privacy switches MUST default to false
+    assert.deepEqual(DEFAULT_LEADERBOARD_PRIVACY, {
+      shareStudyTime: false,
+      shareExercises: false,
+      sharePapersXp: false,
+      shareInsights: false,
+      shareStudyRoom: false,
+    });
+
+    const plan = loadReadOnlyPlan();
+    const today = '2026-12-02';
+    const lbDb = sanitizeWorklogDB(
+      {
+        ...createEmptyWorklogDb(),
+        userProfile: { displayName: 'Cryptographic Scholar' },
+        days: {
+          [today]: {
+            track: 'home',
+            intensity: 'normal',
+            focus: 'balanced',
+            questionsDone: 25,
+            extraFullPapers: 1,
+            home: [
+              {
+                id: 'lb_b1',
+                start: 480,
+                end: 600,
+                orig: [480, 600],
+                ideal: 120,
+                cat: 'physics_practice',
+                unit: plan.units[0]?.id || null,
+                stage: null,
+                status: 'completed',
+                elapsedSec: 7200,
+                loggedMin: 120,
+                title: 'Optics Drill',
+              },
+            ],
+            class: [],
+          },
+        },
+      },
+      plan
+    );
+
+    // With default privacy (all false), every bucket metric must be strictly null
+    const hiddenBuckets = computeLocalLeaderboardBuckets(lbDb, plan, today);
+    assert.equal(hiddenBuckets.day.studyMin, null);
+    assert.equal(hiddenBuckets.day.exercises, null);
+    assert.equal(hiddenBuckets.day.xpDelta, null);
+    assert.equal(hiddenBuckets.day.focusScore, null);
+    assert.equal(hiddenBuckets.day.studyRoomMin, null);
+
+    // Enable selective sharing and verify signed packet
+    lbDb.leaderboardPrivacy = {
+      ...DEFAULT_LEADERBOARD_PRIVACY,
+      shareStudyTime: true,
+      shareExercises: true,
+      sharePapersXp: true,
+    };
+
+    const nowFixed = Date.UTC(2026, 11, 2, 12, 0, 0);
+    const packet = await buildSignedLeaderboardPacket({
+      db: lbDb,
+      plan,
+      seq: 3,
+      todayKey: today,
+      issuedAt: nowFixed,
+    });
+    assert.ok(packet, 'Signed leaderboard packet must be built via WebCrypto');
+    assert.equal(packet!.buckets.day.studyMin, 120);
+    assert.equal(packet!.buckets.day.exercises, 25);
+    assert.equal(packet!.buckets.day.papers, 1);
+    assert.ok((packet!.buckets.day.xpDelta || 0) > 0);
+    assert.equal(packet!.buckets.day.focusScore, null);
+
+    const validRes = await verifyLeaderboardPacket(packet, nowFixed + 5000);
+    assert.equal(validRes.valid, true, validRes.reason);
+
+    // Tampering with XP breaks signature verification
+    const tampered = {
+      ...packet!,
+      buckets: {
+        ...packet!.buckets,
+        day: { ...packet!.buckets.day, xpDelta: (packet!.buckets.day.xpDelta || 0) + 500 },
+      },
+    };
+    const tamperedRes = await verifyLeaderboardPacket(tampered, nowFixed + 5000);
+    assert.equal(tamperedRes.valid, false);
+
+    // Plausibility checks catch forged impossible study minutes or non-monotonic buckets
+    const impossible = {
+      ...packet!,
+      buckets: {
+        ...packet!.buckets,
+        day: { ...packet!.buckets.day, studyMin: 2000 },
+      },
+    };
+    assert.equal((await verifyLeaderboardPacket(impossible, nowFixed + 5000)).valid, false);
+
+    // Anti-rollback merge rejects older sequence numbers from same pubKey
+    const olderSeq = { ...packet!, seq: 2, displayName: 'Rolled Back' };
+    const merged = mergeLeaderboardPeers([packet!], [olderSeq]);
+    assert.equal(merged.length, 1);
+    assert.equal(merged[0].seq, 3);
+    assert.equal(merged[0].displayName, 'Cryptographic Scholar');
+  });
+
+  await test('32. Scrolling & Navigation appearance defaults & round-trip', () => {
+    assert.equal(DEFAULT_APPEARANCE.scrollBehavior, 'smooth');
+    assert.equal(DEFAULT_APPEARANCE.rememberScrollPosition, true);
+    assert.equal(DEFAULT_APPEARANCE.showScrollTopButton, true);
+
+    const custom = resolveAppearance({
+      scrollBehavior: 'instant',
+      rememberScrollPosition: false,
+      showScrollTopButton: false,
+    });
+    assert.equal(custom.scrollBehavior, 'instant');
+    assert.equal(custom.rememberScrollPosition, false);
+    assert.equal(custom.showScrollTopButton, false);
+  });
+
+  await test('33. Built-in Syllabus versioning, auto-update reconciliation & starter JSON templates', () => {
+    // Catalog marks 'latest' as Recommended + Auto-Updates
+    const latestInfo = SYLLABUS_CATALOG.find((s) => s.id === 'latest');
+    const legacyInfo = SYLLABUS_CATALOG.find((s) => s.id === 'nie-2017');
+    assert.ok(latestInfo && latestInfo.recommended && latestInfo.autoUpdates);
+    assert.equal(latestInfo.version, LATEST_SYLLABUS_VERSION);
+    assert.ok(legacyInfo && !legacyInfo.autoUpdates);
+
+    // Minimal starter templates parse cleanly without errors
+    const parsedPlan = parsePlanImportJson(JSON.parse(MINIMAL_PLAN_TEMPLATE_JSON));
+    assert.equal(parsedPlan.ok, true, 'MINIMAL_PLAN_TEMPLATE_JSON must pass parsePlanImportJson');
+    const parsedSyl = parseSyllabusImportJson(JSON.parse(MINIMAL_SYLLABUS_TEMPLATE_JSON));
+    assert.equal(parsedSyl.ok, true, 'MINIMAL_SYLLABUS_TEMPLATE_JSON must pass parseSyllabusImportJson');
+
+    // Auto-update triggers for older version on 'latest' choice, but NOT for 'nie-2017' or custom syllabus
+    assert.equal(
+      shouldAutoUpdateBuiltinSyllabus(
+        {
+          educationLevel: 'al',
+          subjects: ['physics', 'chemistry', 'maths'],
+          setupCompleted: true,
+          syllabusChoice: 'latest',
+          syllabusAppliedVersion: '2025.0',
+          updatedAt: Date.now(),
+        },
+        false
+      ),
+      true
+    );
+    assert.equal(
+      shouldAutoUpdateBuiltinSyllabus(
+        {
+          educationLevel: 'al',
+          subjects: ['physics', 'chemistry', 'maths'],
+          setupCompleted: true,
+          syllabusChoice: 'nie-2017',
+          syllabusAppliedVersion: '2017.0',
+          updatedAt: Date.now(),
+        },
+        false
+      ),
+      false
+    );
+    assert.equal(
+      shouldAutoUpdateBuiltinSyllabus(
+        {
+          educationLevel: 'al',
+          subjects: ['physics', 'chemistry', 'maths'],
+          setupCompleted: true,
+          syllabusChoice: 'latest',
+          syllabusAppliedVersion: '2025.0',
+          updatedAt: Date.now(),
+        },
+        true
+      ),
+      false
+    );
+
+    // Reconciling workspace preserves matching unit progress and marks while updating applied version
+    const builtinPlan = buildBuiltinPlan('latest');
+    assert.ok(builtinPlan.units.length > 0);
+    const firstUnitId = builtinPlan.units[0].id;
+    const oldDb = sanitizeWorklogDB(
+      {
+        ...createEmptyWorklogDb(),
+        academicProfile: {
+          educationLevel: 'al',
+          subjects: ['physics', 'chemistry', 'maths'],
+          setupCompleted: true,
+          syllabusChoice: 'latest',
+          syllabusAppliedVersion: '2025.0',
+          updatedAt: 1000,
+        },
+        theoryUnits: { [firstUnitId]: true },
+        units: { [firstUnitId]: true },
+        lessonChecks: { [`${firstUnitId}:1.1`]: true },
+        unitMarks: {
+          [firstUnitId]: {
+            '2025': { mg: 38, mt: 50, sg: 30, st: 40, eg: 42, et: 50 },
+          },
+        },
+        selectedEssayUnitIds: [firstUnitId],
+      },
+      builtinPlan
+    );
+    const updatedDb = reconcileWorkspaceForSyllabusUpdate(oldDb, builtinPlan, 'latest');
+    assert.equal(updatedDb.theoryUnits[firstUnitId], true);
+    assert.equal(updatedDb.units[firstUnitId], true);
+    assert.equal(updatedDb.lessonChecks[`${firstUnitId}:1.1`], true);
+    assert.equal(updatedDb.unitMarks[firstUnitId]?.['2025']?.mg, 38);
+    assert.deepEqual(updatedDb.selectedEssayUnitIds, [firstUnitId]);
+    assert.equal(updatedDb.academicProfile?.syllabusAppliedVersion, LATEST_SYLLABUS_VERSION);
   });
 
   console.log(`\nALL ${passed} TEST SUITES PASSED`);

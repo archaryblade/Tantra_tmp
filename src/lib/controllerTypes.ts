@@ -184,6 +184,8 @@ export interface StudyAudioToolsController {
   chimeActive: boolean;
   chimeRemainingSec: number;
   chimesTriggered: number;
+  autoStartChimeOnLaunch: boolean;
+  setAutoStartChimeOnLaunch: (enabled: boolean) => void;
   startChime: (intervalMin?: number) => void;
   stopChime: () => void;
   toggleChime: () => void;
@@ -366,4 +368,37 @@ export interface BodyDoublingController {
   grantModerator: (_userId: string) => Promise<void>;
   revokeModerator: (_userId: string) => Promise<void>;
   banPeer: (userId: string) => Promise<void>;
+}
+
+export interface LeaderboardPeerEntry {
+  pubKey: string;
+  alg: 'Ed25519' | 'ECDSA-P256';
+  seq: number;
+  issuedAt: number;
+  displayName: string;
+  avatarDataUrl?: string;
+  trackNote?: string;
+  isSelf: boolean;
+  verifiedSignature: boolean;
+  privacy: import('../types.ts').LeaderboardPrivacyPrefs;
+  buckets: {
+    day: import('./leaderboard.ts').LeaderboardStatsBucket;
+    week: import('./leaderboard.ts').LeaderboardStatsBucket;
+    month: import('./leaderboard.ts').LeaderboardStatsBucket;
+  };
+}
+
+export interface PeerLeaderboardController {
+  entries: LeaderboardPeerEntry[];
+  selfPubKey: string | null;
+  connectedPeerCount: number;
+  relayStatuses: RelaySocketStatus[];
+  syncing: boolean;
+  lastSyncedAt: number | null;
+  lastError: string | null;
+  rejectedCount: number;
+  syncNow: () => Promise<void>;
+  importPeerPacketJson: (raw: unknown) => Promise<{ ok: boolean; error?: string }>;
+  exportMyPacketJson: () => Promise<string | null>;
+  clearCachedPeers: () => Promise<void>;
 }

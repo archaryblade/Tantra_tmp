@@ -101,6 +101,112 @@ async function fetchJsonResult<T>(url: string, init?: RequestInit): Promise<Fetc
   }
 }
 
+export type StorageWarningListener = (message: string) => void;
+const storageWarningListeners = new Set<StorageWarningListener>();
+let lastWarningMsg = '';
+let lastWarningAt = 0;
+
+export function subscribeStorageWarnings(cb: StorageWarningListener): () => void {
+  storageWarningListeners.add(cb);
+  return () => {
+    storageWarningListeners.delete(cb);
+  };
+}
+
+export function emitStorageWarning(message: string): void {
+  const now = Date.now();
+  if (message === lastWarningMsg && now - lastWarningAt < 8000) return;
+  lastWarningMsg = message;
+  lastWarningAt = now;
+  for (const cb of storageWarningListeners) {
+    try {
+      cb(message);
+    } catch {
+      // Ignore listener failure
+    }
+  }
+}
+
+const WORKSPACE_IDB_NAME = 'tantra_workspace_idb_v1';
+const WORKSPACE_IDB_STORE = 'kv';
+
+function openWorkspaceIdb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB unavailable'));
+      return;
+    }
+    const req = indexedDB.open(WORKSPACE_IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const idb = req.result;
+      if (!idb.objectStoreNames.contains(WORKSPACE_IDB_STORE)) {
+        idb.createObjectStore(WORKSPACE_IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('Failed to open workspace IndexedDB'));
+  });
+}
+
+async function idbGetJson<T>(key: string): Promise<T | null> {
+  if (typeof indexedDB === 'undefined') return null;
+  try {
+    const idb = await openWorkspaceIdb();
+    const res = await new Promise<T | null>((resolve) => {
+      const tx = idb.transaction(WORKSPACE_IDB_STORE, 'readonly');
+      const req = tx.objectStore(WORKSPACE_IDB_STORE).get(key);
+      req.onsuccess = () => resolve((req.result as T) ?? null);
+      req.onerror = () => resolve(null);
+    });
+    idb.close();
+    return res;
+  } catch {
+    return null;
+  }
+}
+
+async function idbSetJson(key: string, payload: unknown): Promise<boolean> {
+  if (typeof indexedDB === 'undefined') return false;
+  try {
+    const idb = await openWorkspaceIdb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = idb.transaction(WORKSPACE_IDB_STORE, 'readwrite');
+      tx.objectStore(WORKSPACE_IDB_STORE).put(payload, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error('IndexedDB write failed'));
+    });
+    idb.close();
+    return true;
+  } catch (err) {
+    const isQuota =
+      err instanceof DOMException &&
+      (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED');
+    console.warn('[storageApi] IndexedDB write failed:', err);
+    emitStorageWarning(
+      isQuota
+        ? 'Browser storage quota exceeded while saving workspace to IndexedDB. Please export a backup.'
+        : `Failed to save workspace to browser IndexedDB: ${String((err as Error)?.message || err)}`
+    );
+    return false;
+  }
+}
+
+async function idbDeleteKey(key: string): Promise<void> {
+  if (typeof indexedDB === 'undefined') return;
+  try {
+    const idb = await openWorkspaceIdb();
+    await new Promise<void>((resolve) => {
+      const tx = idb.transaction(WORKSPACE_IDB_STORE, 'readwrite');
+      tx.objectStore(WORKSPACE_IDB_STORE).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+    idb.close();
+  } catch {
+    // Ignore IDB delete error
+  }
+}
+
 function readLocalStorageJson<T>(key: string): T | null {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return null;
@@ -112,12 +218,22 @@ function readLocalStorageJson<T>(key: string): T | null {
   }
 }
 
-function writeLocalStorageJson(key: string, payload: unknown): void {
+function writeLocalStorageJson(key: string, payload: unknown): boolean {
   try {
-    if (typeof window === 'undefined' || !window.localStorage) return;
+    if (typeof window === 'undefined' || !window.localStorage) return false;
     window.localStorage.setItem(key, JSON.stringify(payload));
-  } catch {
-    // Ignore storage quota issues
+    return true;
+  } catch (err) {
+    const isQuota =
+      err instanceof DOMException &&
+      (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED');
+    console.warn(`[storageApi] localStorage write failed for "${key}":`, err);
+    emitStorageWarning(
+      isQuota
+        ? 'Browser localStorage 5 MB quota reached — workspace could not be backed up locally. Please export a backup or free browser storage.'
+        : `Unable to write local browser storage (${String((err as Error)?.message || err)}).`
+    );
+    return false;
   }
 }
 
@@ -163,16 +279,15 @@ export function clearConflictBackup(): void {
   removeLocalStorageKey(CONFLICT_BACKUP_KEY);
 }
 
-function loadBrowserEffectivePlan(): {
+function parseBrowserEffectivePlan(
+  planRaw: Partial<PlanConfig> | null,
+  storedSyl: RawSyllabus | { directUnits?: UnifiedUnit[]; syllabusRaw?: RawSyllabus } | null
+): {
   plan: PlanConfig;
   syllabusRaw: unknown;
   hasCustomPlan: boolean;
   hasCustomSyllabus: boolean;
 } {
-  const planRaw = readLocalStorageJson<Partial<PlanConfig>>(PREVIEW_PLAN_KEY);
-  const storedSyl = readLocalStorageJson<
-    RawSyllabus | { directUnits?: UnifiedUnit[]; syllabusRaw?: RawSyllabus }
-  >(PREVIEW_SYLLABUS_KEY);
   let rawSyllabus: RawSyllabus | null = null;
   let directUnits: UnifiedUnit[] | null = null;
   if (storedSyl && typeof storedSyl === 'object') {
@@ -198,6 +313,72 @@ function loadBrowserEffectivePlan(): {
   };
 }
 
+async function loadBrowserEffectivePlanAsync(): Promise<{
+  plan: PlanConfig;
+  syllabusRaw: unknown;
+  hasCustomPlan: boolean;
+  hasCustomSyllabus: boolean;
+}> {
+  let planRaw = await idbGetJson<Partial<PlanConfig>>(PREVIEW_PLAN_KEY);
+  if (!planRaw) {
+    planRaw = readLocalStorageJson<Partial<PlanConfig>>(PREVIEW_PLAN_KEY);
+    if (planRaw) {
+      await idbSetJson(PREVIEW_PLAN_KEY, planRaw);
+    }
+  }
+  let storedSyl = await idbGetJson<
+    RawSyllabus | { directUnits?: UnifiedUnit[]; syllabusRaw?: RawSyllabus }
+  >(PREVIEW_SYLLABUS_KEY);
+  if (!storedSyl) {
+    storedSyl = readLocalStorageJson<
+      RawSyllabus | { directUnits?: UnifiedUnit[]; syllabusRaw?: RawSyllabus }
+    >(PREVIEW_SYLLABUS_KEY);
+    if (storedSyl) {
+      await idbSetJson(PREVIEW_SYLLABUS_KEY, storedSyl);
+    }
+  }
+  return parseBrowserEffectivePlan(planRaw, storedSyl);
+}
+
+export async function saveTextExport(opts: {
+  filename: string;
+  content: string;
+  mimeType: string;
+  filterName?: string;
+  extensions?: string[];
+}): Promise<'saved' | 'canceled' | 'browser'> {
+  if (typeof window !== 'undefined') {
+    const w = window as unknown as {
+      electronFs?: {
+        saveExportFile?: (args: {
+          defaultName: string;
+          content: string;
+          filters?: Array<{ name: string; extensions: string[] }>;
+        }) => Promise<{ saved: boolean; canceled?: boolean; filePath?: string }>;
+      };
+    };
+    if (w.electronFs?.saveExportFile) {
+      const res = await w.electronFs.saveExportFile({
+        defaultName: opts.filename,
+        content: opts.content,
+        filters: opts.extensions
+          ? [{ name: opts.filterName || 'Export File', extensions: opts.extensions }]
+          : undefined,
+      });
+      if (res.canceled) return 'canceled';
+      if (res.saved) return 'saved';
+    }
+    const blob = new Blob([opts.content], { type: opts.mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = opts.filename;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  return 'browser';
+}
+
 export function isAutosaveActive(db?: Pick<WorklogDB, 'autosaveEnabled'> | null): boolean {
   return db?.autosaveEnabled !== false;
 }
@@ -205,9 +386,11 @@ export function isAutosaveActive(db?: Pick<WorklogDB, 'autosaveEnabled'> | null)
 export function clearLocalAutosaveBackup(): void {
   removeLocalStorageKey(AUTOSAVE_BACKUP_KEY);
   removeLocalStorageKey(CONFLICT_BACKUP_KEY);
+  void idbDeleteKey(AUTOSAVE_BACKUP_KEY);
 }
 
 export function saveLocalBackupSync(db: WorklogDB): void {
+  void idbSetJson(AUTOSAVE_BACKUP_KEY, db);
   writeLocalStorageDb(AUTOSAVE_BACKUP_KEY, db);
 }
 
@@ -216,6 +399,7 @@ export function flushWorkspaceBeacon(db: WorklogDB, mode: StorageBackendMode): v
   saveLocalBackupSync(db);
   if (mode !== 'server' || typeof window === 'undefined') {
     if (mode === 'browser') {
+      void idbSetJson(PREVIEW_STORAGE_KEY, db);
       writeLocalStorageDb(PREVIEW_STORAGE_KEY, db);
     }
     return;
@@ -695,17 +879,25 @@ export async function bootstrapWorkspace(): Promise<WorkspaceBootstrapResult> {
     throw new Error(`Server bootstrap failed (${res.status}): ${res.error}`);
   }
 
-  const { plan, syllabusRaw, hasCustomPlan, hasCustomSyllabus } = loadBrowserEffectivePlan();
-  const localRaw = readLocalStorageDb(PREVIEW_STORAGE_KEY);
-  const backupRaw = readLocalStorageDb(AUTOSAVE_BACKUP_KEY);
-  const chosen =
-    backupRaw && Number(backupRaw.updated || 0) > Number(localRaw?.updated || 0)
-      ? backupRaw
-      : localRaw || createEmptyWorklogDb();
+  const { plan, syllabusRaw, hasCustomPlan, hasCustomSyllabus } =
+    await loadBrowserEffectivePlanAsync();
+  const [idbLocalRaw, idbBackupRaw] = await Promise.all([
+    idbGetJson<Partial<WorklogDB>>(PREVIEW_STORAGE_KEY),
+    idbGetJson<Partial<WorklogDB>>(AUTOSAVE_BACKUP_KEY),
+  ]);
+  const lsLocalRaw = readLocalStorageDb(PREVIEW_STORAGE_KEY);
+  const lsBackupRaw = readLocalStorageDb(AUTOSAVE_BACKUP_KEY);
+  const candidates = [idbLocalRaw, idbBackupRaw, lsLocalRaw, lsBackupRaw].filter(
+    (c): c is Partial<WorklogDB> => Boolean(c)
+  );
+  candidates.sort((a, b) => Number(b.updated || 0) - Number(a.updated || 0));
+  const chosen = candidates[0] || createEmptyWorklogDb();
   const migratedChosen = migrateToCurrent(chosen).raw;
   const db = sanitizeWorklogDB(migratedChosen, plan, { preserveRunningTimers: true });
-  writeLocalStorageDb(PREVIEW_STORAGE_KEY, db);
-  saveLocalBackupSync(db);
+  await idbSetJson(PREVIEW_STORAGE_KEY, db);
+  if (isAutosaveActive(db)) {
+    await idbSetJson(AUTOSAVE_BACKUP_KEY, db);
+  }
   return { db, plan, syllabusRaw, hasCustomPlan, hasCustomSyllabus, mode: 'browser' };
 }
 
@@ -797,9 +989,9 @@ export async function persistWorkspaceDb(
     rev: (nextDb.rev || 1) + 1,
     updated: nowMs(),
   };
-  writeLocalStorageDb(PREVIEW_STORAGE_KEY, stamped);
+  await idbSetJson(PREVIEW_STORAGE_KEY, stamped);
   if (isAutosaveActive(stamped)) {
-    saveLocalBackupSync(stamped);
+    await idbSetJson(AUTOSAVE_BACKUP_KEY, stamped);
   } else {
     clearLocalAutosaveBackup();
   }
@@ -815,6 +1007,12 @@ export async function resetWorkspaceToBlank(
   removeLocalStorageKey(PREVIEW_STORAGE_KEY);
   removeLocalStorageKey(AUTOSAVE_BACKUP_KEY);
   removeLocalStorageKey(CONFLICT_BACKUP_KEY);
+  await Promise.all([
+    idbDeleteKey(PREVIEW_PLAN_KEY),
+    idbDeleteKey(PREVIEW_SYLLABUS_KEY),
+    idbDeleteKey(PREVIEW_STORAGE_KEY),
+    idbDeleteKey(AUTOSAVE_BACKUP_KEY),
+  ]);
 
   if (storageMode === 'server') {
     const res = await fetchJsonResult<{
@@ -890,8 +1088,8 @@ export async function importWorkspaceDb(
   const repaired = sanitizeWorklogDB(migratedUpload, plan, { preserveRunningTimers: false });
   repaired.rev = (repaired.rev || 1) + 1;
   repaired.updated = nowMs();
-  writeLocalStorageDb(PREVIEW_STORAGE_KEY, repaired);
-  saveLocalBackupSync(repaired);
+  await idbSetJson(PREVIEW_STORAGE_KEY, repaired);
+  await idbSetJson(AUTOSAVE_BACKUP_KEY, repaired);
   return repaired;
 }
 
@@ -941,16 +1139,16 @@ export async function importWorkspacePlanFile(
   }
 
   const migratedCur = migrateToCurrent(curDb).raw;
-  writeLocalStorageJson(PREVIEW_PLAN_KEY, parsed.planRaw);
-  const effective = loadBrowserEffectivePlan();
+  await idbSetJson(PREVIEW_PLAN_KEY, parsed.planRaw);
+  const effective = await loadBrowserEffectivePlanAsync();
   const mergedRaw = applyPortablePlanDataToDb(migratedCur, parsed);
   const nextDb = sanitizeWorklogDB(mergedRaw, effective.plan, {
     preserveRunningTimers: false,
   });
   nextDb.rev = (curDb.rev || 1) + 1;
   nextDb.updated = nowMs();
-  writeLocalStorageDb(PREVIEW_STORAGE_KEY, nextDb);
-  saveLocalBackupSync(nextDb);
+  await idbSetJson(PREVIEW_STORAGE_KEY, nextDb);
+  await idbSetJson(AUTOSAVE_BACKUP_KEY, nextDb);
   return { ok: true, db: nextDb, ...effective };
 }
 
@@ -1000,18 +1198,18 @@ export async function importWorkspaceSyllabusFile(
   }
 
   const migratedCur = migrateToCurrent(curDb).raw;
-  writeLocalStorageJson(
+  await idbSetJson(
     PREVIEW_SYLLABUS_KEY,
     parsed.directUnits ? { directUnits: parsed.directUnits } : parsed.syllabusRaw || {}
   );
-  const effective = loadBrowserEffectivePlan();
+  const effective = await loadBrowserEffectivePlanAsync();
   const nextDb = sanitizeWorklogDB(migratedCur, effective.plan, {
     preserveRunningTimers: false,
   });
   nextDb.rev = (curDb.rev || 1) + 1;
   nextDb.updated = nowMs();
-  writeLocalStorageDb(PREVIEW_STORAGE_KEY, nextDb);
-  saveLocalBackupSync(nextDb);
+  await idbSetJson(PREVIEW_STORAGE_KEY, nextDb);
+  await idbSetJson(AUTOSAVE_BACKUP_KEY, nextDb);
   return { ok: true, db: nextDb, ...effective };
 }
 
@@ -1054,23 +1252,23 @@ export async function importWorkspaceSetupFiles(
     ? { ...bundle, dataRaw: migrateToCurrent(bundle.dataRaw).raw }
     : bundle;
   if (normalizedBundle.planRaw) {
-    writeLocalStorageJson(PREVIEW_PLAN_KEY, normalizedBundle.planRaw);
+    await idbSetJson(PREVIEW_PLAN_KEY, normalizedBundle.planRaw);
   }
   if (normalizedBundle.directUnits && normalizedBundle.directUnits.length > 0) {
-    writeLocalStorageJson(PREVIEW_SYLLABUS_KEY, { directUnits: normalizedBundle.directUnits });
+    await idbSetJson(PREVIEW_SYLLABUS_KEY, { directUnits: normalizedBundle.directUnits });
   } else if (normalizedBundle.syllabusRaw) {
-    writeLocalStorageJson(PREVIEW_SYLLABUS_KEY, normalizedBundle.syllabusRaw);
+    await idbSetJson(PREVIEW_SYLLABUS_KEY, normalizedBundle.syllabusRaw);
   }
 
-  const effective = loadBrowserEffectivePlan();
+  const effective = await loadBrowserEffectivePlanAsync();
   const baseSource = mergeBundleIntoDb(migratedCur, normalizedBundle, effective.plan);
   const nextDb = sanitizeWorklogDB(baseSource, effective.plan, {
     preserveRunningTimers: false,
   });
   nextDb.rev = (curDb.rev || 1) + 1;
   nextDb.updated = nowMs();
-  writeLocalStorageDb(PREVIEW_STORAGE_KEY, nextDb);
-  saveLocalBackupSync(nextDb);
+  await idbSetJson(PREVIEW_STORAGE_KEY, nextDb);
+  await idbSetJson(AUTOSAVE_BACKUP_KEY, nextDb);
   return {
     db: nextDb,
     plan: effective.plan,

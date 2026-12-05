@@ -5,6 +5,7 @@ import {
   Download,
   Eye,
   Film,
+  FlaskConical,
   RefreshCw,
   ThumbsDown,
   ThumbsUp,
@@ -18,7 +19,10 @@ import { useI18n } from '../hooks/useI18n.ts';
 import type { WakefulController, WakefulRotationSetting } from '../hooks/useWakeful.ts';
 import type { ToolPlugin } from './types.ts';
 
-const SleepDetectorPanel: React.FC<{ wakeful: WakefulController }> = ({ wakeful }) => {
+const SleepDetectorPanel: React.FC<{
+  wakeful: WakefulController;
+  onOpenExperimentalSettings?: () => void;
+}> = ({ wakeful, onOpenExperimentalSettings }) => {
   const { lang, t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -47,7 +51,31 @@ const SleepDetectorPanel: React.FC<{ wakeful: WakefulController }> = ({ wakeful 
     : undefined;
 
   return (
-    <div className="grid grid-cols-1 gap-5 @3xl:grid-cols-12">
+    <div className="space-y-4">
+      <div className="glass-panel flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-xs">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+            <FlaskConical className="h-3 w-3" />
+            {lang === 'si' ? 'පර්යේෂණාත්මක · Opt-in' : 'Experimental · Opt-in'}
+          </span>
+          <span className="text-slate-700 dark:text-slate-200">
+            {lang === 'si'
+              ? 'වෙබ් කැමරාව සහ අඛණ්ඩ දේශීය CPU/GPU මුහුණු ආකෘති (~12 MB) භාවිතා කරයි. කැමරාව ආරම්භ කළ විට පමණක් ක්‍රියාත්මක වේ.'
+              : 'Uses your webcam and continuous local CPU/GPU MediaPipe inference (~12 MB model). Camera remains off until you start it.'}
+          </span>
+        </div>
+        {onOpenExperimentalSettings && (
+          <button
+            type="button"
+            onClick={onOpenExperimentalSettings}
+            className="glass-subtle shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-amber-700 hover:brightness-110 dark:text-amber-300"
+          >
+            {lang === 'si' ? 'සැකසුම් විවෘත කරන්න' : 'Open Settings'}
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 @3xl:grid-cols-12">
       {/* Left: Live Camera / Video Stage + Controls */}
       <section className="glass-panel min-w-0 rounded-2xl p-5 @3xl:col-span-7">
         <div
@@ -601,6 +629,7 @@ const SleepDetectorPanel: React.FC<{ wakeful: WakefulController }> = ({ wakeful 
           </div>
         </section>
       </div>
+      </div>
     </div>
   );
 };
@@ -626,5 +655,10 @@ export const sleepDetectorToolPlugin: ToolPlugin = {
     active: wakeful.watching,
     alert: wakeful.alerting,
   }),
-  render: ({ wakeful }) => <SleepDetectorPanel wakeful={wakeful} />,
+  render: ({ wakeful, onOpenExperimentalSettings }) => (
+    <SleepDetectorPanel
+      wakeful={wakeful}
+      onOpenExperimentalSettings={onOpenExperimentalSettings}
+    />
+  ),
 };

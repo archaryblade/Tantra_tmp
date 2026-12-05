@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowUp,
   BarChart3,
   BookOpen,
   CalendarDays,
@@ -43,7 +44,13 @@ import type {
   WorklogDB,
 } from './types.ts';
 import { ensureDayRecord, hasAnyScheduleSource, resetLogsOnly, resetPlansOnly } from './lib/migrate.ts';
-import { createEmptyWorklogDb, parseDataImportJson } from './lib/planImport.ts';
+import { createBlankPlanConfig, createEmptyWorklogDb, parseDataImportJson } from './lib/planImport.ts';
+import {
+  LATEST_SYLLABUS_VERSION,
+  reconcileWorkspaceForSyllabusUpdate,
+  resolveBuiltinPlanForProfile,
+  shouldAutoUpdateBuiltinSyllabus,
+} from './lib/builtinSyllabus.ts';
 import {
   SESSION_PRESETS,
   estimateCognitiveState,
@@ -110,6 +117,8 @@ import {
   persistWorkspaceDb,
   resetWorkspaceToBlank,
   saveLocalBackupSync,
+  saveTextExport,
+  subscribeStorageWarnings,
   type SetupImportBundle,
   type StorageBackendMode,
 } from './lib/storageApi.ts';
@@ -128,13 +137,13 @@ import { ToolsView } from './components/ToolsView.tsx';
 import { CommandPaletteModal } from './components/CommandPaletteModal.tsx';
 import { FeatureTourModal } from './components/FeatureTourModal.tsx';
 import { AccountBar } from './components/ui.tsx';
-import { DictionaryMenuBarApplet, VoiceInputMenuBarApplet } from './components/MenuBarApplets.tsx';
+import { DictionaryMenuBarApplet } from './components/MenuBarApplets.tsx';
 import { Dock, DockIcon } from './components/magicui.tsx';
 import { ClickSpark } from './components/reactbits.tsx';
 import { CursorOverlay } from './components/CursorOverlay.tsx';
 import { useWakeful } from './hooks/useWakeful.ts';
 import { useBodyDoubling } from './hooks/useBodyDoubling.ts';
-import { useParakeetVoice } from './hooks/useParakeetVoice.ts';
+import { usePeerLeaderboard } from './hooks/usePeerLeaderboard.ts';
 import {
   appendAuditChainEntry,
   buildIcsCalendar,
@@ -209,6 +218,9 @@ export default function App() {
   const [showExamModal, setShowExamModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [settingsInitialSection, setSettingsInitialSection] = useState<'workspace' | undefined>(undefined);
+  const [highlightExperimentalNonce, setHighlightExperimentalNonce] = useState(0);
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [requestedToolId, setRequestedToolId] = useState<string | null>(initialRoute.toolId);
   const [marksUnit, setMarksUnit] = useState<UnifiedUnit | null>(null);
@@ -233,6 +245,14 @@ export default function App() {
   const syncedCampTrackKeysRef = useRef<Set<string>>(new Set());
   const ignitedToastIdsRef = useRef<Set<string>>(new Set());
   const prevNonToolsTabRef = useRef<Exclude<TabKey, 'tools'>>('planner');
+  const tabRef = useRef<TabKey>(tab);
+  tabRef.current = tab;
+  const tabScrollPositionsRef = useRef<Record<TabKey, number>>({
+    planner: 0,
+    syllabus: 0,
+    progress: 0,
+    tools: 0,
+  });
   const lastInputAtRef = useRef<number>(Date.now());
   const keystrokeTimesRef = useRef<number[]>([]);
   const lastAutoPilotAtRef = useRef<number>(0);
@@ -247,6 +267,40 @@ export default function App() {
   planRef.current = plan;
   storageModeRef.current = storageMode;
   selectedDateRef.current = selectedDate;
+
+  const leaderboard = usePeerLeaderboard({
+    db: db ?? createEmptyWorklogDb(),
+    plan: plan ?? createBlankPlanConfig(),
+    storageMode,
+    studyRoomInRoom: bodyDoubling.inRoom,
+    studyRoomChatCount: bodyDoubling.chatMessages.length,
+    displayNameFallback: bodyDoubling.displayName,
+  });
+
+  const openNormalSettings = useCallback(() => {
+    setSettingsInitialSection(undefined);
+    setShowSettings(true);
+  }, []);
+
+  const openExperimentalSettings = useCallback(() => {
+    setSettingsInitialSection('workspace');
+    setHighlightExperimentalNonce((n) => n + 1);
+    setShowSettings(true);
+  }, []);
+
+  const navigateTab = useCallback(
+    (nextOrUpdater: TabKey | ((cur: TabKey) => TabKey)) => {
+      const curTab = tabRef.current;
+      const nextTab =
+        typeof nextOrUpdater === 'function' ? nextOrUpdater(curTab) : nextOrUpdater;
+      if (nextTab === curTab) return;
+      if (typeof window !== 'undefined') {
+        tabScrollPositionsRef.current[curTab] = window.scrollY;
+      }
+      setTab(nextTab);
+    },
+    []
+  );
 
   const t = useCallback(
     (key: I18nKey, vars?: TranslationVars) => translateWith(lang, key, vars),
@@ -275,6 +329,12 @@ export default function App() {
       { duration: 3200 }
     );
   }, []);
+
+  useEffect(() => {
+    return subscribeStorageWarnings((msg) => {
+      showToast(msg);
+    });
+  }, [showToast]);
 
   const handleSetPaperHubGuardActive = useCallback((active: boolean, title?: string) => {
     setPaperHubGuard((prev) =>
@@ -311,6 +371,34 @@ export default function App() {
   }, []);
 
   const appearance = useMemo(() => resolveAppearance(db?.appearance), [db?.appearance]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const behavior: ScrollBehavior =
+      appearance.animations === 'reduced'
+        ? 'auto'
+        : appearance.scrollBehavior === 'instant'
+          ? 'auto'
+          : 'smooth';
+    const targetY =
+      appearance.rememberScrollPosition !== false
+        ? tabScrollPositionsRef.current[tab] ?? 0
+        : 0;
+    const raf = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: targetY, behavior });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [tab, appearance.animations, appearance.rememberScrollPosition, appearance.scrollBehavior]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onScroll = () => {
+      setShowScrollTop(window.scrollY > 320);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     applyAppearanceToDocument(appearance);
@@ -610,23 +698,12 @@ export default function App() {
       const toolArgs = { toolIds: [toolId], defaultToolIds: getDefaultEnabledToolIds(), enableExperimental: Boolean(plugin?.experimental) };
       mutateDb((draft) => profile.enableTools(draft, toolArgs));
       setRequestedToolId(toolId);
-      setTab('tools');
+      navigateTab('tools');
     },
-    [mutateDb]
+    [mutateDb, navigateTab]
   );
 
   const [requestedDictionaryWord, setRequestedDictionaryWord] = useState<string | null>(null);
-  const handleParakeetConfigChange = useCallback(
-    (nextCfg: NonNullable<WorklogDB['parakeetVoiceConfig']>) => {
-      mutateDb((draft) => profile.setParakeetVoiceConfig(draft, { config: nextCfg }));
-    },
-    [mutateDb]
-  );
-  const parakeetVoice = useParakeetVoice({
-    initialConfig: db?.parakeetVoiceConfig,
-    onConfigChange: handleParakeetConfigChange,
-    onToast: showToast,
-  });
 
   const handleOpenDictionaryWord = useCallback(
     (word?: string) => {
@@ -654,17 +731,21 @@ export default function App() {
     [audioTools, lang, mutateDb, showToast, wakeful]
   );
 
-  const handleExportIcs = useCallback(() => {
+  const handleExportIcs = useCallback(async () => {
     if (!dbRef.current || !planRef.current) return;
     const ics = buildIcsCalendar(dbRef.current, planRef.current, selectedDateRef.current, 7);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
-    a.download = `tantra-nous-${selectedDateRef.current}.ics`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    showToast(
-      lang === 'si' ? 'දින 7 දින දර්ශන ගොනුව නිර්යාත කරන ලදී.' : 'Exported 7-day .ics calendar.'
-    );
+    const outcome = await saveTextExport({
+      filename: `tantra-nous-${selectedDateRef.current}.ics`,
+      content: ics,
+      mimeType: 'text/calendar;charset=utf-8',
+      filterName: 'iCalendar',
+      extensions: ['ics'],
+    });
+    if (outcome !== 'canceled') {
+      showToast(
+        lang === 'si' ? 'දින 7 දින දර්ශන ගොනුව නිර්යාත කරන ලදී.' : 'Exported 7-day .ics calendar.'
+      );
+    }
   }, [lang, showToast]);
 
   const cognitiveState = useMemo(() => {
@@ -813,34 +894,50 @@ export default function App() {
           hasCustomPlan: Boolean(payload.hasCustomPlan),
           hasCustomSyllabus: Boolean(payload.hasCustomSyllabus),
         });
-        const draft = cloneDb(payload.db);
-        const closedPast = closePastDays(draft, payload.plan);
+        let draft = cloneDb(payload.db);
+        const resolvedPlan = resolveBuiltinPlanForProfile({
+          academicProfile: draft.academicProfile,
+          currentPlan: payload.plan,
+          hasCustomPlan: Boolean(payload.hasCustomPlan),
+          hasCustomSyllabus: Boolean(payload.hasCustomSyllabus),
+        });
+        let syllabusAutoUpdated = false;
+        if (shouldAutoUpdateBuiltinSyllabus(draft.academicProfile, Boolean(payload.hasCustomSyllabus))) {
+          draft = reconcileWorkspaceForSyllabusUpdate(
+            draft,
+            resolvedPlan,
+            'latest',
+            LATEST_SYLLABUS_VERSION
+          );
+          syllabusAutoUpdated = true;
+        }
+        const closedPast = closePastDays(draft, resolvedPlan);
         const today = getTodayKey();
         const tomorrow = addDays(today, 1);
-        const canBuildSchedule = hasAnyScheduleSource(draft, payload.plan);
+        const canBuildSchedule = hasAnyScheduleSource(draft, resolvedPlan);
         const openedNewDay = Boolean(draft.lastCoachDayKey && draft.lastCoachDayKey !== today) || closedPast;
         if (canBuildSchedule) {
-          ensureDayRecord(draft, today, payload.plan);
+          ensureDayRecord(draft, today, resolvedPlan);
         }
         const syncedToday = canBuildSchedule
-          ? syncActiveCampaignToDayTrack(today, draft, payload.plan)
+          ? syncActiveCampaignToDayTrack(today, draft, resolvedPlan)
           : false;
         const syncedTomorrow = canBuildSchedule
-          ? syncActiveCampaignToDayTrack(tomorrow, draft, payload.plan)
+          ? syncActiveCampaignToDayTrack(tomorrow, draft, resolvedPlan)
           : false;
         if (canBuildSchedule && openedNewDay) {
-          replanFromToday(draft, payload.plan, 'new_day');
+          replanFromToday(draft, resolvedPlan, 'new_day');
         } else if (canBuildSchedule && draft.days[today]) {
-          packDaySchedule(today, draft, payload.plan, { pullFromNow: false });
+          packDaySchedule(today, draft, resolvedPlan, { pullFromNow: false });
           draft.lastCoachDayKey = today;
         } else if (!draft.lastCoachDayKey) {
           draft.lastCoachDayKey = today;
         }
 
         knownServerRevRef.current = Math.max(1, Number(draft.rev) || 1);
-        planRef.current = payload.plan;
+        planRef.current = resolvedPlan;
         dbRef.current = draft;
-        setPlan(payload.plan);
+        setPlan(resolvedPlan);
         setDb(draft);
         applyGlobalMuteState(Boolean(draft.soundMuted));
         setSelectedDate(today);
@@ -853,7 +950,7 @@ export default function App() {
             draft.enabledTools = [...baseTools, 'screen_portal'];
           }
           setRequestedToolId('screen_portal');
-          setTab('tools');
+          navigateTab('tools');
         } else if (!draft.academicProfile?.setupCompleted) {
           setShowAcademicSetup(true);
         } else if (!draft.tourCompleted) {
@@ -872,7 +969,10 @@ export default function App() {
             `Recovered from corrupt db.json; backup preserved at ${payload.corruptRecoveryPath}`
           );
         }
-        if ((closedPast || openedNewDay || syncedToday || syncedTomorrow) && isAutosaveActive(draft)) {
+        if (
+          (closedPast || openedNewDay || syncedToday || syncedTomorrow || syllabusAutoUpdated) &&
+          isAutosaveActive(draft)
+        ) {
           draft.updated = Date.now();
           persistDb(draft, payload.mode);
         }
@@ -1813,8 +1913,6 @@ export default function App() {
     audioTools.chimeActive ||
     audioTools.sleepTimerTotalMin > 0 ||
     bodyDoubling.inRoom ||
-    parakeetVoice.phase === 'listening' ||
-    parakeetVoice.phase === 'transcribing' ||
     paperHubGuard.active ||
     activePaperBlock?.status === 'running';
   const showFloatingDock =
@@ -1923,8 +2021,6 @@ export default function App() {
       disabled={appearance.animations === 'reduced' || sparkCfg.enabled === false}
     >
     <div
-      data-creator="archaryblade"
-      data-github="https://github.com/archaryblade/Tantra"
       className={`relative min-h-screen bg-transparent text-slate-900 dark:text-slate-100 ${
         isMatteSidebar ? 'flex flex-col md:flex-row' : ''
       }`}
@@ -1945,7 +2041,7 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setTab('planner')}
+              onClick={() => navigateTab('planner')}
               className="inline-flex items-center gap-2 font-display text-sm font-semibold tracking-tight text-slate-900 dark:text-[#f4f4f5]"
             >
               <img
@@ -1978,7 +2074,7 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setShowSettings(true)}
+              onClick={openNormalSettings}
               aria-label={t('nav.settings')}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-900/5 dark:text-zinc-300 dark:hover:bg-white/[0.06]"
             >
@@ -2018,7 +2114,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => {
-                      setTab('planner');
+                      navigateTab('planner');
                       setMobileSidebarOpen(false);
                     }}
                     title={t('nav.backToPlanner')}
@@ -2072,8 +2168,6 @@ export default function App() {
                         audioTools.chimeActive ||
                         audioTools.sleepTimerTotalMin > 0 ||
                         bodyDoubling.inRoom ||
-                        parakeetVoice.phase === 'listening' ||
-                        parakeetVoice.phase === 'transcribing' ||
                         paperHubGuard.active ||
                         activePaperBlock?.status === 'running');
                     return (
@@ -2083,7 +2177,7 @@ export default function App() {
                         data-testid={`nav-${k}`}
                         title={label}
                         onClick={() => {
-                          setTab(k);
+                          navigateTab(k);
                           setMobileSidebarOpen(false);
                         }}
                         className={`flex w-full items-center rounded-lg text-[13px] font-medium transition-colors ${
@@ -2238,7 +2332,7 @@ export default function App() {
                   setMobileSidebarOpen(false);
                 }}
                 onOpenSettings={() => {
-                  setShowSettings(true);
+                  openNormalSettings();
                   setMobileSidebarOpen(false);
                 }}
                 settingsLabel={t('nav.settings')}
@@ -2306,7 +2400,7 @@ export default function App() {
                 type="button"
                 data-testid="btn-settings"
                 onClick={() => {
-                  setShowSettings(true);
+                  openNormalSettings();
                   setMobileSidebarOpen(false);
                 }}
                 title={t('nav.settings')}
@@ -2406,7 +2500,7 @@ export default function App() {
           <div className="mx-auto flex h-12 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr]">
             <button
               type="button"
-              onClick={() => setTab('planner')}
+              onClick={() => navigateTab('planner')}
               className="inline-flex items-center gap-2 justify-self-start font-display text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0"
             >
               <img
@@ -2434,8 +2528,6 @@ export default function App() {
                     audioTools.chimeActive ||
                     audioTools.sleepTimerTotalMin > 0 ||
                     bodyDoubling.inRoom ||
-                    parakeetVoice.phase === 'listening' ||
-                    parakeetVoice.phase === 'transcribing' ||
                     paperHubGuard.active ||
                     activePaperBlock?.status === 'running');
                 return (
@@ -2445,7 +2537,7 @@ export default function App() {
                     data-testid={`nav-${k}`}
                     title={label}
                     aria-label={label}
-                    onClick={() => setTab(k)}
+                    onClick={() => navigateTab(k)}
                     className={`relative inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                       active
                         ? 'border border-slate-900/15 bg-slate-900/[0.06] text-slate-900 dark:border-white/15 dark:bg-white/[0.08] dark:text-white'
@@ -2508,7 +2600,7 @@ export default function App() {
                 onToggleMute={handleToggleGlobalMute}
                 onUpdateProfile={handleUpdateUserProfile}
                 onOpenSetup={() => setShowAcademicSetup(true)}
-                onOpenSettings={() => setShowSettings(true)}
+                onOpenSettings={openNormalSettings}
                 settingsLabel={t('nav.settings')}
                 setupIncomplete={!db.academicProfile?.setupCompleted}
                 workspaceStatusText={workspaceStatusText}
@@ -2524,7 +2616,7 @@ export default function App() {
             <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:pl-24">
               <button
                 type="button"
-                onClick={() => setTab('planner')}
+                onClick={() => navigateTab('planner')}
                 className="inline-flex items-center gap-2 justify-self-start font-display text-sm font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
               >
                 <img
@@ -2556,8 +2648,6 @@ export default function App() {
                       audioTools.chimeActive ||
                       audioTools.sleepTimerTotalMin > 0 ||
                       bodyDoubling.inRoom ||
-                      parakeetVoice.phase === 'listening' ||
-                      parakeetVoice.phase === 'transcribing' ||
                       paperHubGuard.active ||
                       activePaperBlock?.status === 'running');
                   return (
@@ -2565,7 +2655,7 @@ export default function App() {
                       key={k}
                       type="button"
                       data-testid={`nav-${k}`}
-                      onClick={() => setTab(k)}
+                      onClick={() => navigateTab(k)}
                       className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs transition-colors whitespace-nowrap shrink-0 ${
                         active
                           ? 'bg-slate-900 font-semibold text-white shadow-xs dark:bg-white dark:text-slate-900'
@@ -2596,15 +2686,6 @@ export default function App() {
                     <Save className="h-3.5 w-3.5" />
                     <span>{isManualSaving ? '...' : lang === 'si' ? 'සුරකින්න' : 'Save'}</span>
                   </button>
-                )}
-                {menuBarCfg.showVoiceInput !== false && (
-                  <VoiceInputMenuBarApplet
-                    lang={lang}
-                    voice={parakeetVoice}
-                    onOpenVoiceTool={() => handleOpenTool('voice_input')}
-                    onLookupWord={(word) => handleOpenDictionaryWord(word)}
-                    onToast={showToast}
-                  />
                 )}
                 {menuBarCfg.showDictionary !== false && (
                   <DictionaryMenuBarApplet
@@ -2642,7 +2723,7 @@ export default function App() {
                   onToggleMute={handleToggleGlobalMute}
                   onUpdateProfile={handleUpdateUserProfile}
                   onOpenSetup={() => setShowAcademicSetup(true)}
-                  onOpenSettings={() => setShowSettings(true)}
+                  onOpenSettings={openNormalSettings}
                   settingsLabel={t('nav.settings')}
                   setupIncomplete={!db.academicProfile?.setupCompleted}
                   workspaceStatusText={workspaceStatusText}
@@ -2671,7 +2752,7 @@ export default function App() {
                   type="button"
                   title={label}
                   aria-label={label}
-                  onClick={() => setTab(k)}
+                  onClick={() => navigateTab(k)}
                   className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
                     active
                       ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
@@ -2715,7 +2796,7 @@ export default function App() {
               type="button"
               title={t('nav.settings')}
               aria-label={t('nav.settings')}
-              onClick={() => setShowSettings(true)}
+              onClick={openNormalSettings}
               className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-900/[0.06] hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white"
             >
               <Settings className="h-3.5 w-3.5 stroke-[1.75]" />
@@ -2730,7 +2811,7 @@ export default function App() {
             <div className="flex min-w-0 items-center gap-6">
               <button
                 type="button"
-                onClick={() => setTab('planner')}
+                onClick={() => navigateTab('planner')}
                 className="inline-flex items-center gap-2 font-display text-base font-semibold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
               >
                 <img
@@ -2756,7 +2837,7 @@ export default function App() {
                       key={k}
                       type="button"
                       data-testid={`nav-${k}`}
-                      onClick={() => setTab(k)}
+                      onClick={() => navigateTab(k)}
                       className={`-mb-px inline-flex items-center border-b-2 text-xs tracking-wide transition-colors whitespace-nowrap shrink-0 ${
                         active
                           ? 'border-slate-900 font-semibold text-slate-900 dark:border-white dark:text-white'
@@ -2818,7 +2899,7 @@ export default function App() {
                 onToggleMute={handleToggleGlobalMute}
                 onUpdateProfile={handleUpdateUserProfile}
                 onOpenSetup={() => setShowAcademicSetup(true)}
-                onOpenSettings={() => setShowSettings(true)}
+                onOpenSettings={openNormalSettings}
                 settingsLabel={t('nav.settings')}
                 setupIncomplete={!db.academicProfile?.setupCompleted}
                 workspaceStatusText={workspaceStatusText}
@@ -3143,7 +3224,7 @@ export default function App() {
             animations={appearance.animations}
             onJumpToDate={(dk) => {
               setSelectedDate(dk);
-              setTab('planner');
+              navigateTab('planner');
             }}
             onImportJson={async (imported) => {
               await handleImportSeparateFile('data', imported);
@@ -3199,6 +3280,7 @@ export default function App() {
             wakeful={wakeful}
             audioTools={audioTools}
             bodyDoubling={bodyDoubling}
+            leaderboard={leaderboard}
             cognitiveState={cognitiveState}
             animations={appearance.animations}
             requestedToolId={requestedToolId}
@@ -3216,10 +3298,7 @@ export default function App() {
             onStartPaperHubSession={handleStartPaperHubSession}
             onPausePaperHubSession={handlePausePaperHubSession}
             onDonePaperHubSession={handleDonePaperHubSession}
-            onOpenExperimentalSettings={() => {
-              setShowSettings(true);
-            }}
-            parakeetVoice={parakeetVoice}
+            onOpenExperimentalSettings={openExperimentalSettings}
             requestedDictionaryWord={requestedDictionaryWord}
             onClearRequestedDictionaryWord={() => setRequestedDictionaryWord(null)}
             onLookupDictionaryWord={handleOpenDictionaryWord}
@@ -3231,8 +3310,6 @@ export default function App() {
       </main>
 
       <footer
-        data-creator="archaryblade"
-        data-github="https://github.com/archaryblade/Tantra"
         className={`relative z-10 mx-auto print:hidden ${
           dockCfg.enabled !== false ? 'pb-24' : 'pb-10'
         } ${
@@ -3376,7 +3453,12 @@ export default function App() {
             }}
             onReplayTour={() => setShowFeatureTour(true)}
             onOpenSetupModal={() => setShowAcademicSetup(true)}
-            onClose={() => setShowSettings(false)}
+            initialSection={settingsInitialSection}
+            highlightExperimentalNonce={highlightExperimentalNonce}
+            onClose={() => {
+              setShowSettings(false);
+              setSettingsInitialSection(undefined);
+            }}
           />
         )}
       </AnimatePresence>
@@ -3387,14 +3469,32 @@ export default function App() {
           initialBlueprint={db.routineBlueprint}
           initialSleepCutoffMin={db.sleepCutoffMin ?? 1380}
           initialAutosaveEnabled={db.autosaveEnabled}
-          canClose={Boolean(db.academicProfile?.setupCompleted)}
+          canClose={true}
           hasCustomPlan={planMeta.hasCustomPlan}
           hasCustomSyllabus={planMeta.hasCustomSyllabus}
           onImportFiles={handleImportFilesBundle}
           onSave={(profileArg, sleepCutoffMin, routineBlueprint, autosaveEnabled) => {
             const shouldOfferTour = !db.tourCompleted;
+            const resolvedPlan = resolveBuiltinPlanForProfile({
+              academicProfile: profileArg,
+              currentPlan: planRef.current || plan,
+              hasCustomPlan: planMeta.hasCustomPlan,
+              hasCustomSyllabus: planMeta.hasCustomSyllabus,
+            });
+            planRef.current = resolvedPlan;
+            setPlan(resolvedPlan);
             const setupArgs = { date: selectedDate, profile: profileArg, sleepCutoffMin, routineBlueprint, autosaveEnabled };
-            mutateDb((draft, p) => profile.saveAcademicSetup(draft, p, setupArgs));
+            mutateDb((draft, p) => {
+              profile.saveAcademicSetup(draft, p, setupArgs);
+              if (profileArg.syllabusChoice && !planMeta.hasCustomSyllabus) {
+                const reconciled = reconcileWorkspaceForSyllabusUpdate(
+                  draft,
+                  p,
+                  profileArg.syllabusChoice
+                );
+                Object.assign(draft, reconciled);
+              }
+            });
             if (!autosaveEnabled) {
               clearLocalAutosaveBackup();
             }
@@ -3419,7 +3519,7 @@ export default function App() {
         {showFeatureTour && (
           <FeatureTourModal
             animations={appearance.animations}
-            onNavigateTab={(nextTab) => setTab(nextTab)}
+            onNavigateTab={(nextTab) => navigateTab(nextTab)}
             onComplete={() => {
               setShowFeatureTour(false);
               mutateDb((draft) => profile.completeTour(draft));
@@ -3560,21 +3660,21 @@ export default function App() {
                   <DockIcon
                     title={t('nav.planner')}
                     active={tab === 'planner'}
-                    onClick={() => setTab('planner')}
+                    onClick={() => navigateTab('planner')}
                   >
                     <CalendarDays className="h-[18px] w-[18px] stroke-[1.75]" />
                   </DockIcon>
                   <DockIcon
                     title={t('nav.syllabus')}
                     active={tab === 'syllabus'}
-                    onClick={() => setTab('syllabus')}
+                    onClick={() => navigateTab('syllabus')}
                   >
                     <BookOpen className="h-[18px] w-[18px] stroke-[1.75]" />
                   </DockIcon>
                   <DockIcon
                     title={t('nav.progress')}
                     active={tab === 'progress'}
-                    onClick={() => setTab('progress')}
+                    onClick={() => navigateTab('progress')}
                   >
                     <BarChart3 className="h-[18px] w-[18px] stroke-[1.75]" />
                   </DockIcon>
@@ -3583,7 +3683,7 @@ export default function App() {
                     active={tab === 'tools' && !activeToolIdRoute}
                     statusDot={isAnyToolLive ? (wakeful.alerting ? 'rose' : 'emerald') : null}
                     onClick={() =>
-                      setTab((cur) => (cur === 'tools' ? prevNonToolsTabRef.current : 'tools'))
+                      navigateTab((cur) => (cur === 'tools' ? prevNonToolsTabRef.current : 'tools'))
                     }
                   >
                     <Wrench className="h-[18px] w-[18px] stroke-[1.75]" />
@@ -3644,7 +3744,7 @@ export default function App() {
               <DockIcon
                 title={t('nav.settings')}
                 active={showSettings}
-                onClick={() => setShowSettings(true)}
+                onClick={openNormalSettings}
               >
                 <Settings className="h-[18px] w-[18px] stroke-[1.75]" />
               </DockIcon>
@@ -3671,7 +3771,7 @@ export default function App() {
           db={db}
           isDark={isCurrentDark}
           onClose={() => setShowCommandPalette(false)}
-          onNavigateTab={(nextTab) => setTab(nextTab)}
+          onNavigateTab={(nextTab) => navigateTab(nextTab)}
           onOpenTool={handleOpenTool}
           onRunPreset={handleRunSessionPreset}
           onOpenWizard={() => setWizardState({ open: true, flow: 'choose' })}
@@ -3680,10 +3780,34 @@ export default function App() {
           onPackNow={handlePackNow}
           onToggleTheme={toggleLightDark}
           onOpenSetup={() => setShowAcademicSetup(true)}
-          onOpenSettings={() => setShowSettings(true)}
+          onOpenSettings={openNormalSettings}
           onExportIcs={handleExportIcs}
         />
       )}
+
+      {appearance.showScrollTopButton !== false &&
+        showScrollTop &&
+        !showFocusOverlay &&
+        !showSettings &&
+        !showAcademicSetup &&
+        !showCommandPalette && (
+          <button
+            type="button"
+            data-testid="btn-scroll-top"
+            onClick={() => {
+              const behavior: ScrollBehavior =
+                appearance.animations === 'reduced' || appearance.scrollBehavior === 'instant'
+                  ? 'auto'
+                  : 'smooth';
+              window.scrollTo({ top: 0, behavior });
+            }}
+            title={lang === 'si' ? 'ඉහළට යන්න' : 'Scroll to top'}
+            aria-label={lang === 'si' ? 'ඉහළට යන්න' : 'Scroll to top'}
+            className="glass-panel fixed right-4 bottom-20 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-slate-300/60 text-slate-700 shadow-lg transition-transform hover:scale-105 hover:brightness-110 dark:border-white/15 dark:text-slate-100 sm:right-6 print:hidden"
+          >
+            <ArrowUp className="h-4 w-4" />
+          </button>
+        )}
 
       <Toaster
         theme={isCurrentDark ? 'dark' : 'light'}

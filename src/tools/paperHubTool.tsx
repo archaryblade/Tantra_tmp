@@ -44,6 +44,8 @@ import {
   type PaperIndexEntry,
   type PaperKind,
 } from '../lib/paperHub.ts';
+import { saveTextExport } from '../lib/storageApi.ts';
+import { readSessionJSON, writeSessionJSON } from '../lib/safeStorage.ts';
 import { getBlockEffectiveSec } from '../lib/xp.ts';
 import type { FsrsCard, MistakeEntry, PaperAttemptRecord, PaperQuestionLog } from '../types.ts';
 import { AppSelect } from '../components/ui.tsx';
@@ -109,9 +111,25 @@ const EXAM_TYPE_LABELS: Record<PaperExamType, string> = {
   mock: 'Mock Exam',
 };
 
+const PAPER_HUB_SESSION_KEY = 'tantra_paper_hub_ui_v1';
+
 const PaperHubPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
   const { lang, t } = useI18n();
-  const [hubTab, setHubTab] = useState<HubTab>('browse');
+  const initialUi = useMemo(
+    () =>
+      readSessionJSON<{
+        hubTab?: HubTab;
+        subjectFilter?: string;
+        kindFilter?: 'all' | PaperKind;
+        examTypeFilter?: 'all' | PaperExamType;
+      }>(PAPER_HUB_SESSION_KEY, {}),
+    []
+  );
+  const [hubTab, setHubTab] = useState<HubTab>(() =>
+    initialUi.hubTab === 'viewer' || initialUi.hubTab === 'weak_topics'
+      ? initialUi.hubTab
+      : 'browse'
+  );
   const [source, setSource] = useState<LocalFolderSource | null>(null);
   const [entries, setEntries] = useState<PaperIndexEntry[]>([]);
   const [needsPermission, setNeedsPermission] = useState(false);
@@ -120,9 +138,11 @@ const PaperHubPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
   const [scanning, setScanning] = useState(false);
 
   const [query, setQuery] = useState('');
-  const [subjectFilter, setSubjectFilter] = useState('All');
-  const [kindFilter, setKindFilter] = useState<'all' | PaperKind>('all');
-  const [examTypeFilter, setExamTypeFilter] = useState<'all' | PaperExamType>('all');
+  const [subjectFilter, setSubjectFilter] = useState(() => initialUi.subjectFilter || 'All');
+  const [kindFilter, setKindFilter] = useState<'all' | PaperKind>(() => initialUi.kindFilter || 'all');
+  const [examTypeFilter, setExamTypeFilter] = useState<'all' | PaperExamType>(
+    () => initialUi.examTypeFilter || 'all'
+  );
 
   // Viewer + Schedule-linked Countdown Timer + Focus Guard + Full Screen Exam + Question logger
   const [activePaper, setActivePaper] = useState<PaperIndexEntry | null>(null);
@@ -238,12 +258,25 @@ const PaperHubPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
     };
   }, []);
 
-  // Clean up object URL when changing paper
+  const openedBlobUrlsRef = useRef<Set<string>>(new Set());
+
   useEffect(() => {
+    writeSessionJSON(PAPER_HUB_SESSION_KEY, {
+      hubTab: hubTab === 'viewer' && !blobUrl ? 'browse' : hubTab,
+      subjectFilter,
+      kindFilter,
+      examTypeFilter,
+    });
+  }, [hubTab, blobUrl, subjectFilter, kindFilter, examTypeFilter]);
+
+  // Revoke object URLs only on unmount so child tabs opened via "New Tab" stay readable
+  useEffect(() => {
+    const urls = openedBlobUrlsRef.current;
     return () => {
-      if (blobUrl) URL.revokeObjectURL(blobUrl);
+      urls.forEach((u) => URL.revokeObjectURL(u));
+      urls.clear();
     };
-  }, [blobUrl]);
+  }, []);
 
   const pickFolder = async () => {
     setScanning(true);
@@ -336,8 +369,8 @@ const PaperHubPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
               : 'image/png';
       const typedBlob =
         rawBlob.type === resolvedMime ? rawBlob : new Blob([rawBlob], { type: resolvedMime });
-      if (blobUrl) URL.revokeObjectURL(blobUrl);
       const url = URL.createObjectURL(typedBlob);
+      openedBlobUrlsRef.current.add(url);
       setBlobUrl(url);
     } catch (err) {
       setBlobError(String((err as Error)?.message || 'Unable to open cached file.'));
@@ -393,14 +426,20 @@ const PaperHubPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
       ctx.showToast('Saved validated papers.json directly into folder.');
       return;
     }
-    const blob = new Blob([JSON.stringify(check.entries, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'papers.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    ctx.showToast('Downloaded validated papers.json.');
+    const outcome = await saveTextExport({
+      filename: 'papers.json',
+      content: JSON.stringify(check.entries, null, 2),
+      mimeType: 'application/json',
+      filterName: 'Paper Hub Index JSON',
+      extensions: ['json'],
+    });
+    if (outcome !== 'canceled') {
+      ctx.showToast(
+        outcome === 'saved'
+          ? 'Saved validated papers.json to disk.'
+          : 'Downloaded validated papers.json.'
+      );
+    }
   };
 
   const filteredEntries = useMemo(() => {

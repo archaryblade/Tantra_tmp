@@ -427,6 +427,7 @@ export interface VideoWallpaperItem {
   name: string;
   source: 'local' | 'url';
   url?: string;
+  filePath?: string;
   addedAt?: number;
 }
 
@@ -543,6 +544,8 @@ export interface AdaptiveInsights {
   sleepConsistency?: SleepConsistencyStats;
 }
 
+export type SyllabusEditionChoice = 'latest' | 'nie-2017' | 'custom';
+
 export interface AcademicProfile {
   setupCompleted: boolean;
   educationLevel: EducationLevelId;
@@ -551,6 +554,8 @@ export interface AcademicProfile {
   mathsPart?: MathsPartFilter;
   subjects: string[];
   customSubjects?: CustomSubjectItem[];
+  syllabusChoice?: SyllabusEditionChoice;
+  syllabusAppliedVersion?: string;
   updatedAt?: number;
 }
 
@@ -595,6 +600,9 @@ export interface UiAppearanceSettings {
   customVisualTokens?: CustomVisualTokensConfig;
   customGlows?: CustomGlowItem[];
   menuBar?: MenuBarConfig;
+  scrollBehavior?: 'smooth' | 'instant';
+  rememberScrollPosition?: boolean;
+  showScrollTopButton?: boolean;
 }
 
 export interface MenuBarConfig {
@@ -610,7 +618,6 @@ export interface MenuBarConfig {
   showSound: boolean;
   showThemeToggle: boolean;
   showAccount: boolean;
-  showVoiceInput?: boolean;
   showDictionary?: boolean;
 }
 
@@ -972,12 +979,7 @@ export interface WorklogDB {
     mode?: 'capture' | 'embed';
   }>;
   dictionarySavedWords?: string[];
-  parakeetVoiceConfig?: {
-    variant: 'wasm-int8' | 'webgpu-hybrid';
-    inputMode: 'toggle' | 'hold';
-    autoCopy: boolean;
-    deviceId?: string;
-  };
+  leaderboardPrivacy?: LeaderboardPrivacyPrefs;
   appearance?: UiAppearanceSettings;
   rev: number;
   updated: number;

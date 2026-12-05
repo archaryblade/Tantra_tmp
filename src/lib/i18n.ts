@@ -217,8 +217,8 @@ const EN = {
   'tool.extra_tools.short': 'JSON, Base64, Hash, UUID, Regex, JWT & dev utilities',
   'tool.screen_portal.title': 'App & AI Portal',
   'tool.screen_portal.short': 'ScreenCapture app bridge, WebRTC/WS remote input & quick launch',
-  'tool.voice_input.title': 'Voice Input (Parakeet)',
-  'tool.voice_input.short': 'Offline English Parakeet dictation, Murmur HUD & audio transcription',
+  'tool.leaderboard.title': 'Peer Leaderboard',
+  'tool.leaderboard.short': 'Signed P2P rankings, offline cache & opt-in privacy',
   'tool.dictionary.title': 'Dictionary',
   'tool.dictionary.short': 'English definitions, phonetics, pronunciation & wordbank',
 
@@ -696,8 +696,8 @@ const SI: Record<I18nKey, string> = {
   'tool.extra_tools.short': 'දත්ත හැඩතල, කේතක, හැෂ්, රෙජෙක්ස් හා පරිවර්තක',
   'tool.screen_portal.title': 'යෙදුම් හා AI ද්වාරය',
   'tool.screen_portal.short': 'තිර ග්‍රහණ ද්වාරය, WebRTC/WS දුරස්ථ පාලනය හා AI පිවිසුම',
-  'tool.voice_input.title': 'හඬ ආදානය (Parakeet)',
-  'tool.voice_input.short': 'නොබැඳි ඉංග්‍රීසි කථන-පෙළ පරිවර්තනය හා ශ්‍රව්‍ය විශ්ලේෂණය',
+  'tool.leaderboard.title': 'ප්‍රමුඛතා පුවරුව',
+  'tool.leaderboard.short': 'සමවයස් ප්‍රමුඛතා, නොබැඳි සුරැකුම හා රහස්‍යතා පාලන',
   'tool.dictionary.title': 'ශබ්දකෝෂය',
   'tool.dictionary.short': 'ඉංග්‍රීසි අර්ථ දැක්වීම්, උච්චාරණය හා වචන බැංකුව',
 

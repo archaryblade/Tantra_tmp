@@ -122,7 +122,7 @@ export const AppPopover: React.FC<AppPopoverProps> = ({
           align={align}
           sideOffset={sideOffset}
           collisionPadding={12}
-          className={`z-50 ${widthClass} glass-overlay rounded-2xl p-4 shadow-2xl focus:outline-none`}
+          className={`z-[90] ${widthClass} max-w-[calc(100vw-1.5rem)] max-h-[82vh] overflow-y-auto glass-popover rounded-2xl p-4 shadow-2xl focus:outline-none`}
         >
           {children}
         </Popover.Content>
@@ -670,7 +670,7 @@ export const AccountBar: React.FC<AccountBarProps> = ({
                   value={draftName}
                   onChange={(e) => setDraftName(e.target.value)}
                   placeholder={isSi ? 'උදා: කසුන් පෙරේරා' : 'e.g., Kasun Perera'}
-                  className="mt-1 w-full rounded-lg border border-slate-300/70 bg-white/85 px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--accent-primary)] focus:outline-none dark:border-white/15 dark:bg-slate-950/70 dark:text-slate-100"
+                  className="mt-1 w-full rounded-lg border border-slate-300/70 px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--accent-primary)] focus:outline-none dark:border-white/15 dark:text-slate-100"
                 />
               </label>
               <label className="block font-medium text-slate-700 dark:text-slate-300">
@@ -683,7 +683,7 @@ export const AccountBar: React.FC<AccountBarProps> = ({
                   value={draftWeight}
                   onChange={(e) => setDraftWeight(e.target.value)}
                   placeholder="68"
-                  className="mt-1 w-full rounded-lg border border-slate-300/70 bg-white/85 px-2.5 py-1.5 font-mono text-xs tabular-nums text-slate-900 focus:border-[var(--accent-primary)] focus:outline-none dark:border-white/15 dark:bg-slate-950/70 dark:text-slate-100"
+                  className="mt-1 w-full rounded-lg border border-slate-300/70 px-2.5 py-1.5 font-mono text-xs tabular-nums text-slate-900 focus:border-[var(--accent-primary)] focus:outline-none dark:border-white/15 dark:text-slate-100"
                 />
               </label>
             </div>
@@ -694,7 +694,7 @@ export const AccountBar: React.FC<AccountBarProps> = ({
                 value={draftTrack}
                 onChange={(e) => setDraftTrack(e.target.value)}
                 placeholder={isSi ? 'උදා: 2027 භෞතික විද්‍යා අංශය' : 'e.g., 2027 Physical Science'}
-                className="mt-1 w-full rounded-lg border border-slate-300/70 bg-white/85 px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--accent-primary)] focus:outline-none dark:border-white/15 dark:bg-slate-950/70 dark:text-slate-100"
+                className="mt-1 w-full rounded-lg border border-slate-300/70 px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--accent-primary)] focus:outline-none dark:border-white/15 dark:text-slate-100"
               />
             </label>
             <label className="block font-medium text-slate-700 dark:text-slate-300">
@@ -704,7 +704,7 @@ export const AccountBar: React.FC<AccountBarProps> = ({
                 value={draftBio}
                 onChange={(e) => setDraftBio(e.target.value)}
                 placeholder={isSi ? 'උදා: දිනපතා පසුගිය ප්‍රශ්න පත්‍ර 2ක්...' : 'e.g., Daily past paper discipline...'}
-                className="mt-1 w-full rounded-lg border border-slate-300/70 bg-white/85 px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--accent-primary)] focus:outline-none dark:border-white/15 dark:bg-slate-950/70 dark:text-slate-100"
+                className="mt-1 w-full rounded-lg border border-slate-300/70 px-2.5 py-1.5 text-xs text-slate-900 focus:border-[var(--accent-primary)] focus:outline-none dark:border-white/15 dark:text-slate-100"
               />
             </label>
           </div>

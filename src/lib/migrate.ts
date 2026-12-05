@@ -1362,6 +1362,12 @@ export function sanitizeWorklogDB(
                       typeof c.weeklyTargetHours === 'number' ? c.weeklyTargetHours : undefined,
                   }))
               : undefined,
+            ...(ap.syllabusChoice === 'latest' || ap.syllabusChoice === 'nie-2017'
+              ? { syllabusChoice: ap.syllabusChoice }
+              : {}),
+            ...(typeof ap.syllabusAppliedVersion === 'string' && ap.syllabusAppliedVersion.trim()
+              ? { syllabusAppliedVersion: ap.syllabusAppliedVersion.trim().slice(0, 32) }
+              : {}),
             updatedAt: ap.updatedAt,
           };
         })()
@@ -1718,20 +1724,14 @@ export function sanitizeWorklogDB(
           ).slice(0, 200),
         }
       : {}),
-    ...(raw.parakeetVoiceConfig && typeof raw.parakeetVoiceConfig === 'object'
+    ...(raw.leaderboardPrivacy && typeof raw.leaderboardPrivacy === 'object'
       ? {
-          parakeetVoiceConfig: {
-            variant: (raw.parakeetVoiceConfig.variant === 'webgpu-hybrid'
-              ? 'webgpu-hybrid'
-              : 'wasm-int8') as 'wasm-int8' | 'webgpu-hybrid',
-            inputMode: (raw.parakeetVoiceConfig.inputMode === 'hold' ? 'hold' : 'toggle') as
-              | 'toggle'
-              | 'hold',
-            autoCopy: Boolean(raw.parakeetVoiceConfig.autoCopy),
-            ...(typeof raw.parakeetVoiceConfig.deviceId === 'string' &&
-            raw.parakeetVoiceConfig.deviceId.trim()
-              ? { deviceId: raw.parakeetVoiceConfig.deviceId.trim().slice(0, 128) }
-              : {}),
+          leaderboardPrivacy: {
+            shareStudyTime: Boolean(raw.leaderboardPrivacy.shareStudyTime),
+            shareExercises: Boolean(raw.leaderboardPrivacy.shareExercises),
+            sharePapersXp: Boolean(raw.leaderboardPrivacy.sharePapersXp),
+            shareInsights: Boolean(raw.leaderboardPrivacy.shareInsights),
+            shareStudyRoom: Boolean(raw.leaderboardPrivacy.shareStudyRoom),
           },
         }
       : {}),

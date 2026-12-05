@@ -690,11 +690,16 @@ const BodyDoublingPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
               : `Curated study tracks matching “${q}”`
         );
       } else {
-        setYtSearchResults([]);
+        const localMatches = searchCuratedStudyMusic(q);
+        setYtSearchResults(localMatches);
         setYtSearchNote(
-          lang === 'si'
-            ? `“${q}” සඳහා ගීත හමු නොවීය. වෙනත් වචනයක් උත්සාහ කරන්න.`
-            : `No tracks matched “${q}”. Try another keyword or paste a link.`
+          localMatches.length > 0
+            ? lang === 'si'
+              ? `“${q}” සඳහා දේශීය ගැලපුම්`
+              : `Curated fallback matches for “${q}”`
+            : lang === 'si'
+              ? `“${q}” සඳහා ගීත හමු නොවීය. වෙනත් වචනයක් උත්සාහ කරන්න.`
+              : `No tracks matched “${q}”. Try another keyword or paste a link.`
         );
       }
     } catch {
@@ -2085,8 +2090,8 @@ const BodyDoublingPanel: React.FC<{ ctx: ToolPluginContext }> = ({ ctx }) => {
                 <Lock className="h-3.5 w-3.5 shrink-0" />
                 <span>
                   {lang === 'si'
-                    ? 'Temptation Bundling සක්‍රීයයි: YouTube ශ්‍රව්‍ය වාදනය කිරීමට ප්‍රශ්න පත්‍ර හෝ V-Taper ව්‍යායාම ටයිමරයක් අරඹන්න.'
-                    : 'Temptation Bundling active: start a Past Paper or V-Taper Workout timer to unlock reward audio.'}
+                    ? 'Temptation Bundling සක්‍රීයයි: YouTube ශ්‍රව්‍ය වාදනය කිරීමට ප්‍රශ්න පත්‍ර හෝ ශරීර පුහුණු ව්‍යායාම ටයිමරයක් අරඹන්න.'
+                    : 'Temptation Bundling active: start a Past Paper or Strength Training / Workout timer to unlock reward audio.'}
                 </span>
               </div>
             )}

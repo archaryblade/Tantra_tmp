@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, CheckSquare, ChevronDown, ChevronRight, FileSpreadsheet, GitFork, List, Search, Square } from 'lucide-react';
+import { readSessionJSON, writeSessionJSON } from '../lib/safeStorage.ts';
 import type { PlanConfig, UnifiedUnit, WorklogDB } from '../types.ts';
 import { getActiveExamSubjects, getAllActiveSubjects } from '../lib/examPrep.ts';
 import {
@@ -88,12 +89,34 @@ export const SyllabusView: React.FC<SyllabusViewProps> = ({
   onOpenSetupModal,
 }) => {
   const { lang, t } = useI18n();
-  const [filter, setFilter] = useState<FilterKey>('all');
-  const [sortMode, setSortMode] = useState<'order' | 'roi'>('order');
+  const initialUi = useMemo(
+    () =>
+      readSessionJSON<{
+        filter?: FilterKey;
+        sortMode?: 'order' | 'roi';
+        viewMode?: 'list' | 'graph';
+        graphSubj?: 'maths' | 'physics' | 'chemistry';
+      }>('tantra_syllabus_ui_v1', {}),
+    []
+  );
+  const [filter, setFilter] = useState<FilterKey>(() => initialUi.filter || 'all');
+  const [sortMode, setSortMode] = useState<'order' | 'roi'>(() =>
+    initialUi.sortMode === 'roi' ? 'roi' : 'order'
+  );
   const [query, setQuery] = useState('');
   const [expandedUnitId, setExpandedUnitId] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<'list' | 'graph'>('list');
-  const [graphSubj, setGraphSubj] = useState<'maths' | 'physics' | 'chemistry'>('physics');
+  const [viewMode, setViewMode] = useState<'list' | 'graph'>(() =>
+    initialUi.viewMode === 'graph' ? 'graph' : 'list'
+  );
+  const [graphSubj, setGraphSubj] = useState<'maths' | 'physics' | 'chemistry'>(() =>
+    initialUi.graphSubj === 'maths' || initialUi.graphSubj === 'chemistry'
+      ? initialUi.graphSubj
+      : 'physics'
+  );
+
+  useEffect(() => {
+    writeSessionJSON('tantra_syllabus_ui_v1', { filter, sortMode, viewMode, graphSubj });
+  }, [filter, sortMode, viewMode, graphSubj]);
 
   const activeSubjects = useMemo(() => getActiveExamSubjects(db, plan), [db, plan]);
   const allActiveSubjects = useMemo(() => getAllActiveSubjects(db, plan), [db, plan]);

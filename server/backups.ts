@@ -73,6 +73,23 @@ async function copyIfMissingAndPrune(
   await pruneMatchingFiles(tierDir, pattern, keepCount);
 }
 
+async function writeSnapshotIfMissingAndPrune(
+  jsonText: string,
+  tierDir: string,
+  fileName: string,
+  pattern: RegExp,
+  keepCount: number
+): Promise<void> {
+  await fs.promises.mkdir(tierDir, { recursive: true });
+  const target = path.join(tierDir, fileName);
+  if (!fs.existsSync(target)) {
+    const tmp = `${target}.tmp`;
+    await fs.promises.writeFile(tmp, jsonText, 'utf8');
+    await fs.promises.rename(tmp, target);
+  }
+  await pruneMatchingFiles(tierDir, pattern, keepCount);
+}
+
 /**
  * Tiered snapshot backup before overwriting `db.json`.
  * Captures the first state seen in each UTC hour, day, and week (Monday start).
@@ -109,6 +126,46 @@ export async function rotateDbBackups(
     );
   } catch (err) {
     console.warn('[backup] failed to rotate db backup:', err);
+  }
+}
+
+export async function rotateDbJsonSnapshotBackups(
+  snapshotPayload: unknown,
+  backupsDir: string,
+  now: Date = new Date()
+): Promise<void> {
+  try {
+    await fs.promises.mkdir(backupsDir, { recursive: true });
+    const hourlyTarget = path.join(backupsDir, 'hourly', formatHourlyBackupName(now));
+    const dailyTarget = path.join(backupsDir, 'daily', formatDailyBackupName(now));
+    const weeklyTarget = path.join(backupsDir, 'weekly', formatWeeklyBackupName(now));
+    if (fs.existsSync(hourlyTarget) && fs.existsSync(dailyTarget) && fs.existsSync(weeklyTarget)) {
+      return;
+    }
+    const jsonText = JSON.stringify(snapshotPayload, null, 1);
+    await writeSnapshotIfMissingAndPrune(
+      jsonText,
+      path.join(backupsDir, 'hourly'),
+      formatHourlyBackupName(now),
+      HOURLY_RE,
+      MAX_HOURLY
+    );
+    await writeSnapshotIfMissingAndPrune(
+      jsonText,
+      path.join(backupsDir, 'daily'),
+      formatDailyBackupName(now),
+      DAILY_RE,
+      MAX_DAILY
+    );
+    await writeSnapshotIfMissingAndPrune(
+      jsonText,
+      path.join(backupsDir, 'weekly'),
+      formatWeeklyBackupName(now),
+      WEEKLY_RE,
+      MAX_WEEKLY
+    );
+  } catch (err) {
+    console.warn('[backup] failed to rotate SQLite snapshot backup:', err);
   }
 }
 

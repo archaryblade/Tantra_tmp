@@ -15,6 +15,7 @@ import {
   type EventLogCategory,
   type EventLogEntry,
 } from '../../lib/trustAndGraph.ts';
+import { saveTextExport } from '../../lib/storageApi.ts';
 import { useI18n } from '../../hooks/useI18n.ts';
 import { AppSelect } from '../ui.tsx';
 
@@ -158,15 +159,13 @@ export const SettingsDataSection: React.FC<SettingsDataSectionProps> = ({
                   title: isSi ? 'දත්ත (db.json)' : 'Data (db.json)',
                   status: `${Object.keys(db.days || {}).length} ${t('common.days')}`,
                   onExport: () => {
-                    const blob = new Blob([JSON.stringify(db, null, 2)], {
-                      type: 'application/json',
+                    void saveTextExport({
+                      filename: `tantra-nous-db-${new Date().toISOString().slice(0, 10)}.json`,
+                      content: JSON.stringify(db, null, 2),
+                      mimeType: 'application/json',
+                      filterName: 'Tantra Nous Database JSON',
+                      extensions: ['json'],
                     });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `tantra-nous-db-${new Date().toISOString().slice(0, 10)}.json`;
-                    a.click();
-                    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
                   },
                   canExport: true,
                 },
@@ -204,15 +203,13 @@ export const SettingsDataSection: React.FC<SettingsDataSectionProps> = ({
                         ? { experimentalFeaturesEnabled: db.experimentalFeaturesEnabled }
                         : {}),
                     };
-                    const blob = new Blob([JSON.stringify(portablePlanExport, null, 2)], {
-                      type: 'application/json',
+                    void saveTextExport({
+                      filename: `tantra-nous-plan-${new Date().toISOString().slice(0, 10)}.json`,
+                      content: JSON.stringify(portablePlanExport, null, 2),
+                      mimeType: 'application/json',
+                      filterName: 'Tantra Nous Plan JSON',
+                      extensions: ['json'],
                     });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `tantra-nous-plan-${new Date().toISOString().slice(0, 10)}.json`;
-                    a.click();
-                    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
                   },
                   canExport: Boolean(plan),
                 },
@@ -224,15 +221,13 @@ export const SettingsDataSection: React.FC<SettingsDataSectionProps> = ({
                     : `${plan?.units.length || 0} ${isSi ? 'ඒකක' : 'units'}`,
                   onExport: () => {
                     const payload = syllabusRaw || { units: plan?.units || [] };
-                    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-                      type: 'application/json',
+                    void saveTextExport({
+                      filename: `tantra-nous-syllabus-${new Date().toISOString().slice(0, 10)}.json`,
+                      content: JSON.stringify(payload, null, 2),
+                      mimeType: 'application/json',
+                      filterName: 'Tantra Nous Syllabus JSON',
+                      extensions: ['json'],
                     });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `tantra-nous-syllabus-${new Date().toISOString().slice(0, 10)}.json`;
-                    a.click();
-                    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
                   },
                   canExport: Boolean(syllabusRaw || (plan?.units.length || 0) > 0),
                 },

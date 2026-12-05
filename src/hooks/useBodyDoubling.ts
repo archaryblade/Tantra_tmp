@@ -188,7 +188,7 @@ function loadIceConfig(): BodyDoublingIceConfig {
   };
 }
 
-function loadRelayUrls(): string[] {
+export function loadRelayUrls(): string[] {
   const parsed = readJSON<unknown>(RELAYS_STORAGE_KEY, null);
   if (Array.isArray(parsed)) {
     const clean = parsed

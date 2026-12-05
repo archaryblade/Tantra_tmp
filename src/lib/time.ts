@@ -91,7 +91,7 @@ export function parseClockStr(val: string, dayKey = getTodayKey()): number | nul
     hh = (hh % 12) + (mt[3] === 'pm' ? 12 : 0);
   }
   let t = hh * 60 + mm;
-  if (t <= 240) t += 1440;
+  if (t < 240) t += 1440;
   return t;
 }
 

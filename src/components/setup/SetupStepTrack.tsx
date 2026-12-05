@@ -4,6 +4,7 @@ import {
   CheckSquare,
   Layers,
   Plus,
+  Sparkles,
   Square,
 } from 'lucide-react';
 import type {
@@ -11,7 +12,9 @@ import type {
   EducationLevelId,
   MathsPartFilter,
   RoutineBlueprint,
+  SyllabusEditionChoice,
 } from '../../types.ts';
+import { SYLLABUS_CATALOG } from '../../lib/builtinSyllabus.ts';
 import {
   getDefaultExamDateForYear,
   getUpcomingDefaultSitting,
@@ -40,6 +43,8 @@ interface SetupStepTrackProps {
   sleepMin: number;
   autosaveEnabled: boolean;
   blueprint: RoutineBlueprint;
+  syllabusChoice: SyllabusEditionChoice;
+  hasCustomSyllabus?: boolean;
   onSelectLevel: (level: EducationLevelId) => void;
   onSelectAlStream: (streamId: AlStreamId) => void;
   onChangeStreamOrProgram: (val: string) => void;
@@ -48,6 +53,7 @@ interface SetupStepTrackProps {
   onChangeMathsPart: (val: MathsPartFilter) => void;
   onChangeSleepMin: (min: number) => void;
   onChangeAutosaveEnabled: (enabled: boolean) => void;
+  onChangeSyllabusChoice: (choice: SyllabusEditionChoice) => void;
   onUpdateBlueprint: React.Dispatch<React.SetStateAction<RoutineBlueprint>>;
 }
 
@@ -62,6 +68,8 @@ export const SetupStepTrack: React.FC<SetupStepTrackProps> = ({
   sleepMin,
   autosaveEnabled,
   blueprint,
+  syllabusChoice,
+  hasCustomSyllabus,
   onSelectLevel,
   onSelectAlStream,
   onChangeStreamOrProgram,
@@ -70,6 +78,7 @@ export const SetupStepTrack: React.FC<SetupStepTrackProps> = ({
   onChangeMathsPart,
   onChangeSleepMin,
   onChangeAutosaveEnabled,
+  onChangeSyllabusChoice,
   onUpdateBlueprint,
 }) => {
   const { lang } = useI18n();
@@ -151,6 +160,56 @@ export const SetupStepTrack: React.FC<SetupStepTrackProps> = ({
                 </button>
               );
             })}
+          </div>
+
+          {/* Built-in Syllabus Edition Selector */}
+          <div className="mt-4">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
+              <span className="inline-flex items-center gap-1.5">
+                <Sparkles className="accent-text h-3.5 w-3.5" />
+                {isSi ? 'විෂය නිර්දේශ සංස්කරණය' : 'Built-in Syllabus Edition'}
+              </span>
+              {hasCustomSyllabus && (
+                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  {isSi ? 'අභිරුචි syllabus.json සක්‍රීයයි' : 'Custom syllabus.json Active'}
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {SYLLABUS_CATALOG.map((ed) => {
+                const selected = syllabusChoice === ed.id;
+                return (
+                  <button
+                    key={ed.id}
+                    type="button"
+                    onClick={() => onChangeSyllabusChoice(ed.id)}
+                    className={`flex flex-col justify-between rounded-xl border p-3 text-left transition-all ${
+                      selected
+                        ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] shadow-sm'
+                        : 'glass-subtle hover:brightness-110'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="text-xs font-bold text-slate-900 dark:text-white">
+                        {isSi ? ed.labelSi : ed.label}
+                      </span>
+                      <span
+                        className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                          ed.recommended
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : 'glass-panel text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {isSi ? ed.badgeSi : ed.badge}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                      {isSi ? ed.subtitleSi : ed.subtitle}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

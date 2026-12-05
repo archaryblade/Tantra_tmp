@@ -97,9 +97,11 @@ export const DEFAULT_APPEARANCE: UiAppearanceSettings = {
     showSound: false,
     showThemeToggle: false,
     showAccount: true,
-    showVoiceInput: true,
     showDictionary: true,
   },
+  scrollBehavior: 'smooth',
+  rememberScrollPosition: true,
+  showScrollTopButton: true,
 };
 
 export interface ThemeMeta {
@@ -847,9 +849,11 @@ export function resolveAppearance(raw?: Partial<UiAppearanceSettings> | null): U
       showSound: raw?.menuBar?.showSound ?? defaultMenuBar.showSound,
       showThemeToggle: raw?.menuBar?.showThemeToggle ?? defaultMenuBar.showThemeToggle,
       showAccount: raw?.menuBar?.showAccount ?? defaultMenuBar.showAccount,
-      showVoiceInput: raw?.menuBar?.showVoiceInput ?? defaultMenuBar.showVoiceInput,
       showDictionary: raw?.menuBar?.showDictionary ?? defaultMenuBar.showDictionary,
     },
+    scrollBehavior: raw?.scrollBehavior === 'instant' ? 'instant' : 'smooth',
+    rememberScrollPosition: raw?.rememberScrollPosition ?? true,
+    showScrollTopButton: raw?.showScrollTopButton ?? true,
   };
 }
 
@@ -1468,17 +1472,15 @@ export function applyAppearanceToDocument(cfg: UiAppearanceSettings): void {
   // High-opacity floating overlay surfaces & nested form fields so underlying dashboard content never bleeds through popovers/modals
   const overlayAlphaNum = cfg.solidMode
     ? 1
-    : clamp(cfg.overlayOpacity ?? DEFAULT_APPEARANCE.overlayOpacity ?? 96, 50, 100) / 100;
+    : clamp(cfg.overlayOpacity ?? DEFAULT_APPEARANCE.overlayOpacity ?? 96, 94, 100) / 100;
   const overlayAlpha = overlayAlphaNum.toFixed(2);
   const overlaySubAlpha = Math.min(1, overlayAlphaNum + 0.02).toFixed(2);
+  const popoverAlpha = cfg.solidMode ? '1.00' : Math.max(0.98, overlayAlphaNum).toFixed(2);
   const overlayBlurPx = cfg.solidMode ? 0 : Math.min(40, blurPx + 10);
 
-  const overlaySurface = isDark
-    ? `rgba(${theme.surfaceRgb}, ${overlayAlpha})`
-    : `rgba(${theme.surfaceRgb}, ${overlayAlpha})`;
-  const overlaySurface2 = isDark
-    ? `rgba(${theme.surface2Rgb}, ${overlaySubAlpha})`
-    : `rgba(${theme.surface2Rgb}, ${overlaySubAlpha})`;
+  const overlaySurface = `rgba(${theme.surfaceRgb}, ${overlayAlpha})`;
+  const popoverSurface = `rgba(${theme.surfaceRgb}, ${popoverAlpha})`;
+  const overlaySurface2 = `rgba(${theme.surface2Rgb}, ${overlaySubAlpha})`;
   const overlayBorder = isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.14)';
   const overlayShadow = isDark
     ? '0 24px 56px -12px rgba(0, 0, 0, 0.78), 0 4px 16px rgba(0, 0, 0, 0.48)'
@@ -1504,6 +1506,7 @@ export function applyAppearanceToDocument(cfg: UiAppearanceSettings): void {
   root.style.setProperty('--glass-shadow', glassShadow);
 
   root.style.setProperty('--overlay-surface', overlaySurface);
+  root.style.setProperty('--popover-surface', popoverSurface);
   root.style.setProperty('--overlay-surface-2', overlaySurface2);
   root.style.setProperty('--overlay-border', overlayBorder);
   root.style.setProperty('--overlay-blur', `${overlayBlurPx}px`);

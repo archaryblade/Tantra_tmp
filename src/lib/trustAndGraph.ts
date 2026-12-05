@@ -384,7 +384,7 @@ export function buildIcsCalendar(
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//archaryblade//Tantra Nous//EN',
+    'PRODID:-//Tantra Nous//Study Planner//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
   ];

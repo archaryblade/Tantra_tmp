@@ -14,6 +14,8 @@ import {
   writePreMigrationBackup,
   writePreMigrationBackupSync,
 } from '../server/backups.ts';
+import { buildSignedLeaderboardPacket } from '../src/lib/leaderboard.ts';
+import { createBlankPlanConfig, createEmptyWorklogDb } from '../src/lib/planImport.ts';
 
 function getFreePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -237,11 +239,16 @@ async function runCoreServerTests() {
     assert.equal(saveRes.status, 200, `Expected 200 on valid save, got ${saveRes.status}: ${saveRes.raw}`);
     assert.equal(saveRes.json?.rev, initialRev + 1);
 
-    // Verify persisted via bootstrap
+    // Verify persisted in SQLite tantra.db without rewriting db.json on every edit
+    assert.equal(fs.existsSync(path.join(dataDir, 'tantra.db')), true, 'tantra.db SQLite file must exist');
+    assert.equal(fs.existsSync(path.join(dataDir, 'db.json')), false, 'db.json must NOT be created/rewritten on normal SQLite edits');
     const bootAfterSave = await httpRequest({ port, path: '/api/bootstrap' });
     assert.equal(bootAfterSave.status, 200);
     assert.equal(bootAfterSave.json?.db?.rev, initialRev + 1);
     assert.equal(bootAfterSave.json?.db?.userProfile?.displayName, 'Integration Tester');
+    const dbJsonExport = await httpRequest({ port, path: '/db.json' });
+    assert.equal(dbJsonExport.status, 200);
+    assert.equal(dbJsonExport.json?.userProfile?.displayName, 'Integration Tester');
 
     // 5. POST /api/import with reset_blank resets the workspace
     const resetRes = await httpRequest({
@@ -383,6 +390,109 @@ async function runCoreServerTests() {
 
     const postWsBoot = await httpRequest({ port, path: '/api/bootstrap' });
     assert.equal(postWsBoot.status, 200, 'Server must remain healthy after malformed WS socket reset');
+
+    // 9b. GET /api/portal/agent returns companion host agent script
+    const agentRes = await httpRequest({ port, path: '/api/portal/agent' });
+    assert.equal(agentRes.status, 200, `Expected 200 for /api/portal/agent, got ${agentRes.status}`);
+    assert.ok(agentRes.raw.includes('portal-host-agent') || agentRes.raw.includes('WebSocket'), 'Expected agent JS payload');
+
+    // 9c. Video wallpaper registration + Range-capable disk streaming
+    const fakeVideoPath = path.join(dataDir, 'sample-loop.mp4');
+    const fakeVideoBytes = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    fs.writeFileSync(fakeVideoPath, fakeVideoBytes, 'utf8');
+    const regRes = await httpRequest({
+      port,
+      method: 'POST',
+      path: '/api/wallpapers/register',
+      body: { files: [{ filePath: fakeVideoPath, name: 'Loop Sample' }] },
+    });
+    assert.equal(regRes.status, 200, `Expected 200 on /api/wallpapers/register, got ${regRes.status}: ${regRes.raw}`);
+    const streamUrl = String(regRes.json?.items?.[0]?.url || '');
+    assert.ok(streamUrl.startsWith('/api/wallpapers/stream?id='), `Unexpected streamUrl: ${streamUrl}`);
+
+    const fullStreamRes = await httpRequest({ port, path: streamUrl });
+    assert.equal(fullStreamRes.status, 200);
+    assert.equal(fullStreamRes.raw, fakeVideoBytes);
+    assert.equal(fullStreamRes.headers['accept-ranges'], 'bytes');
+
+    const rangeStreamRes = await httpRequest({
+      port,
+      path: streamUrl,
+      headers: { Range: 'bytes=0-15' },
+    });
+    assert.equal(rangeStreamRes.status, 206, `Expected 206 Partial Content for Range request, got ${rangeStreamRes.status}`);
+    assert.equal(rangeStreamRes.headers['content-range'], `bytes 0-15/${fakeVideoBytes.length}`);
+    assert.equal(rangeStreamRes.raw, fakeVideoBytes.slice(0, 16));
+
+    // 9d. Tamper-resistant Leaderboard SQLite persistence + >1MB avatar/worklog limit
+    const lbPlan = createBlankPlanConfig();
+    const lbDb = createEmptyWorklogDb();
+    lbDb.userProfile = { displayName: 'Peer Server Test' };
+    lbDb.leaderboardPrivacy = {
+      shareStudyTime: true,
+      shareExercises: false,
+      sharePapersXp: true,
+      shareInsights: false,
+      shareStudyRoom: false,
+    };
+    const signedPeer = await buildSignedLeaderboardPacket({
+      db: lbDb,
+      plan: lbPlan,
+      seq: 2,
+      issuedAt: Date.now(),
+    });
+    assert.ok(signedPeer, 'Expected buildSignedLeaderboardPacket to produce a signed packet');
+
+    const postPeerRes = await httpRequest({
+      port,
+      method: 'POST',
+      path: '/api/leaderboard/peers',
+      body: signedPeer,
+    });
+    assert.equal(postPeerRes.status, 200, `Expected 200 posting valid signed peer, got ${postPeerRes.status}: ${postPeerRes.raw}`);
+
+    const getPeersRes = await httpRequest({ port, path: '/api/leaderboard/peers' });
+    assert.equal(getPeersRes.status, 200);
+    assert.ok(
+      Array.isArray(getPeersRes.json?.peers) &&
+        getPeersRes.json.peers.some((p: { pubKey?: string; seq?: number }) => p.pubKey === signedPeer!.pubKey && p.seq === 2),
+      'Persisted signed peer must be returned from SQLite'
+    );
+
+    const forgedPeerRes = await httpRequest({
+      port,
+      method: 'POST',
+      path: '/api/leaderboard/peers',
+      body: { ...signedPeer, displayName: 'Forged Name' },
+    });
+    assert.equal(forgedPeerRes.status, 400, `Tampered peer packet must return 400, got ${forgedPeerRes.status}`);
+
+    const rollbackPeerRes = await httpRequest({
+      port,
+      method: 'POST',
+      path: '/api/leaderboard/peers',
+      body: signedPeer,
+    });
+    assert.equal(rollbackPeerRes.status, 409, `Duplicate/rollback sequence must return 409, got ${rollbackPeerRes.status}`);
+
+    // >1MB JSON payload (e.g. avatar/attachments under 5MB ceiling) must NOT fail with 413
+    const currentBoot = await httpRequest({ port, path: '/api/bootstrap' });
+    assert.equal(currentBoot.status, 200);
+    const largeRes = await httpRequest({
+      port,
+      method: 'POST',
+      path: '/api/worklog',
+      body: {
+        ...currentBoot.json.db,
+        userProfile: {
+          ...(currentBoot.json.db?.userProfile || {}),
+          displayName: 'Large Save Test',
+          targetTrackNote: 'x'.repeat(1_300_000),
+        },
+        rev: currentBoot.json.db.rev,
+      },
+    });
+    assert.equal(largeRes.status, 200, `Expected >1MB JSON payload to succeed under 5MB limit, got ${largeRes.status}`);
   } catch (err) {
     if (stderr) console.error('Server stderr:\n', stderr);
     throw err;

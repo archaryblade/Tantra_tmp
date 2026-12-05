@@ -8,7 +8,9 @@ import type {
   EducationLevelId,
   MathsPartFilter,
   RoutineBlueprint,
+  SyllabusEditionChoice,
 } from '../types.ts';
+import { getSyllabusEditionInfo } from '../lib/builtinSyllabus.ts';
 import {
   SUBJECT_PRESETS_BY_TRACK,
   createDefaultBlueprint,
@@ -88,6 +90,9 @@ export const AcademicSetupModal: React.FC<AcademicSetupModalProps> = ({
   );
   const [autosaveEnabled, setAutosaveEnabled] = useState<boolean>(
     initialAutosaveEnabled !== false
+  );
+  const [syllabusChoice, setSyllabusChoice] = useState<SyllabusEditionChoice>(
+    () => initialProfile?.syllabusChoice ?? 'latest'
   );
 
   const [blueprint, setBlueprint] = useState<RoutineBlueprint>(() => {
@@ -218,6 +223,7 @@ export const AcademicSetupModal: React.FC<AcademicSetupModalProps> = ({
       }
     }
 
+    const editionInfo = getSyllabusEditionInfo(syllabusChoice);
     onSave(
       {
         setupCompleted: true,
@@ -227,6 +233,12 @@ export const AcademicSetupModal: React.FC<AcademicSetupModalProps> = ({
         mathsPart: level === 'al' && finalSubjects.includes('maths') ? mathsPart : 'all',
         subjects: finalSubjects,
         customSubjects: mergedCustom.length > 0 ? mergedCustom : undefined,
+        ...(level === 'al'
+          ? {
+              syllabusChoice,
+              syllabusAppliedVersion: editionInfo.version,
+            }
+          : {}),
         updatedAt: Date.now(),
       },
       sleepMin,
@@ -365,6 +377,9 @@ export const AcademicSetupModal: React.FC<AcademicSetupModalProps> = ({
                           setCustomSubjects(imported.profile.customSubjects);
                         }
                         if (imported.profile.mathsPart) setMathsPart(imported.profile.mathsPart);
+                        if (imported.profile.syllabusChoice) {
+                          setSyllabusChoice(imported.profile.syllabusChoice);
+                        }
                       }
                       if (typeof imported.sleepCutoffMin === 'number') {
                         setSleepMin(imported.sleepCutoffMin);
@@ -393,6 +408,8 @@ export const AcademicSetupModal: React.FC<AcademicSetupModalProps> = ({
               sleepMin={sleepMin}
               autosaveEnabled={autosaveEnabled}
               blueprint={blueprint}
+              syllabusChoice={syllabusChoice}
+              hasCustomSyllabus={hasCustomSyllabus}
               onSelectLevel={handleSelectLevel}
               onSelectAlStream={handleSelectAlStream}
               onChangeStreamOrProgram={setStreamOrProgram}
@@ -401,6 +418,7 @@ export const AcademicSetupModal: React.FC<AcademicSetupModalProps> = ({
               onChangeMathsPart={setMathsPart}
               onChangeSleepMin={setSleepMin}
               onChangeAutosaveEnabled={setAutosaveEnabled}
+              onChangeSyllabusChoice={setSyllabusChoice}
               onUpdateBlueprint={setBlueprint}
             />
           )}
@@ -436,7 +454,7 @@ export const AcademicSetupModal: React.FC<AcademicSetupModalProps> = ({
 
         {/* Footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/60 px-6 py-4 dark:border-white/10">
-          <div>
+          <div className="flex flex-wrap items-center gap-2">
             {step > 1 ? (
               <button
                 type="button"
@@ -455,6 +473,15 @@ export const AcademicSetupModal: React.FC<AcademicSetupModalProps> = ({
                 {autosaveEnabled
                   ? isSi ? 'දැනට පවතින සැලසුම ඉක්මනින් සුරකින්න' : 'Quick Save Current Plan'
                   : isSi ? 'මෙම සැසියට පමණක් යොදන්න' : 'Apply Without Saving'}
+              </button>
+            )}
+            {canClose && !initialProfile?.setupCompleted && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg px-3 py-2 text-xs font-medium text-slate-500 hover:bg-slate-200/50 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100 whitespace-nowrap"
+              >
+                {isSi ? 'පසුව සකසන්න (ගවේෂණය කරන්න)' : 'Skip for now'}
               </button>
             )}
           </div>
