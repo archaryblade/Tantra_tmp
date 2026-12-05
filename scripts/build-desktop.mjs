@@ -49,16 +49,16 @@ function getEphemeralPort() {
   });
 }
 
-async function smokeTestBytenodeServer(electronBinary, runtimeDir) {
+async function smokeTestBytenodeServer(electronBinary, runtimeDir, useBytecode) {
   const serverEntry = path.join(runtimeDir, 'server.cjs');
   const serverJsc = path.join(runtimeDir, 'server.jsc');
   const serverBundle = path.join(runtimeDir, 'server.bundle.cjs');
 
   if (fs.existsSync(serverBundle)) {
-    throw new Error(`Plaintext server bundle should have been removed: ${serverBundle}`);
+    throw new Error(`Temporary server bundle should have been removed: ${serverBundle}`);
   }
-  if (!fs.existsSync(serverJsc) || !fs.existsSync(serverEntry)) {
-    throw new Error(`Missing compiled bytecode server artifacts in ${runtimeDir}`);
+  if (!fs.existsSync(serverEntry) || (useBytecode && !fs.existsSync(serverJsc))) {
+    throw new Error(`Missing compiled server artifacts in ${runtimeDir}`);
   }
 
   const smokePort = await getEphemeralPort();
@@ -264,7 +264,7 @@ fs.rmSync(RUNTIME_DIR, { recursive: true, force: true });
 fs.mkdirSync(path.join(RUNTIME_DIR, 'public', 'assets', 'aistudio'), { recursive: true });
 fs.mkdirSync(path.join(RUNTIME_DIR, 'public', 'mediapipe-wasm'), { recursive: true });
 
-console.log('[3/5] Bundling server.ts and compiling V8 bytecode (server.jsc) via Electron...');
+console.log('[3/5] Bundling server.ts for Electron runtime...');
 const serverBundlePath = path.join(RUNTIME_DIR, 'server.bundle.cjs');
 const serverJscPath = path.join(RUNTIME_DIR, 'server.jsc');
 const serverLoaderPath = path.join(RUNTIME_DIR, 'server.cjs');
@@ -283,56 +283,77 @@ await esbuildBuild({
   logLevel: 'info',
 });
 
-fs.writeFileSync(
-  compileHelperPath,
+const bytenodeProbe = spawnSync(
+  electronBinary,
   [
-    "'use strict';",
-    "const path = require('node:path');",
-    "const bytenode = require('bytenode');",
-    'const [inputFile, outputFile] = process.argv.slice(2);',
-    'Promise.resolve(',
-    '  bytenode.compileFile({',
-    '    filename: path.resolve(inputFile),',
-    '    output: path.resolve(outputFile),',
-    '    compileAsModule: true,',
-    '  })',
-    ').catch((err) => {',
-    '  console.error(err);',
-    '  process.exit(1);',
-    '});',
-  ].join('\n')
-);
-
-try {
-  execFileSync(electronBinary, [compileHelperPath, serverBundlePath, serverJscPath], {
+    '-e',
+    "const b=require('bytenode');const buf=b.compileCode('module.exports=42');b.runBytecode(buf);",
+  ],
+  {
     cwd: ROOT,
-    env: {
-      ...process.env,
-      ELECTRON_RUN_AS_NODE: '1',
-    },
-    stdio: 'inherit',
-  });
-} finally {
-  fs.rmSync(compileHelperPath, { force: true });
-  fs.rmSync(serverBundlePath, { force: true });
-}
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+    stdio: 'pipe',
+  }
+);
+const useBytecode = bytenodeProbe.status === 0;
 
-await esbuildBuild({
-  stdin: {
-    contents: "require('bytenode');\nrequire('./server.jsc');\n",
-    resolveDir: ROOT,
-    sourcefile: 'server-loader.cjs',
-    loader: 'js',
-  },
-  bundle: true,
-  platform: 'node',
-  target: 'node22',
-  format: 'cjs',
-  minify: true,
-  outfile: serverLoaderPath,
-  external: ['./server.jsc', 'electron'],
-  logLevel: 'info',
-});
+if (useBytecode) {
+  fs.writeFileSync(
+    compileHelperPath,
+    [
+      "'use strict';",
+      "const path = require('node:path');",
+      "const bytenode = require('bytenode');",
+      'const [inputFile, outputFile] = process.argv.slice(2);',
+      'Promise.resolve(',
+      '  bytenode.compileFile({',
+      '    filename: path.resolve(inputFile),',
+      '    output: path.resolve(outputFile),',
+      '    compileAsModule: true,',
+      '  })',
+      ').catch((err) => {',
+      '  console.error(err);',
+      '  process.exit(1);',
+      '});',
+    ].join('\n')
+  );
+
+  try {
+    execFileSync(electronBinary, [compileHelperPath, serverBundlePath, serverJscPath], {
+      cwd: ROOT,
+      env: {
+        ...process.env,
+        ELECTRON_RUN_AS_NODE: '1',
+      },
+      stdio: 'inherit',
+    });
+  } finally {
+    fs.rmSync(compileHelperPath, { force: true });
+    fs.rmSync(serverBundlePath, { force: true });
+  }
+
+  await esbuildBuild({
+    stdin: {
+      contents: "require('bytenode');\nrequire('./server.jsc');\n",
+      resolveDir: ROOT,
+      sourcefile: 'server-loader.cjs',
+      loader: 'js',
+    },
+    bundle: true,
+    platform: 'node',
+    target: 'node22',
+    format: 'cjs',
+    minify: true,
+    outfile: serverLoaderPath,
+    external: ['./server.jsc', 'electron'],
+    logLevel: 'info',
+  });
+} else {
+  console.log(
+    '[3/5] Note: Electron V8 runtime does not support bytenode v2 header format; using minified server.cjs bundle directly.'
+  );
+  fs.renameSync(serverBundlePath, serverLoaderPath);
+}
 
 console.log('[4/5] Copying minimal dist, icons, and MediaPipe WASM...');
 const runtimeDistDir = path.join(RUNTIME_DIR, 'dist');
@@ -381,7 +402,14 @@ if (fs.existsSync(agentSrc)) {
   fs.copyFileSync(agentSrc, path.join(runtimeScriptsDir, 'portal-host-agent.mjs'));
 }
 
-console.log('[5/5] Verifying server.cjs + server.jsc under Electron V8 runtime...');
-await smokeTestBytenodeServer(electronBinary, RUNTIME_DIR);
+const doomAssetsSrc = path.join(ROOT, 'assets', 'doom');
+if (fs.existsSync(doomAssetsSrc)) {
+  const runtimeDoomDir = path.join(RUNTIME_DIR, 'assets', 'doom');
+  fs.mkdirSync(path.dirname(runtimeDoomDir), { recursive: true });
+  fs.cpSync(doomAssetsSrc, runtimeDoomDir, { recursive: true });
+}
+
+console.log(`[5/5] Verifying ${useBytecode ? 'server.cjs + server.jsc' : 'server.cjs'} under Electron V8 runtime...`);
+await smokeTestBytenodeServer(electronBinary, RUNTIME_DIR, useBytecode);
 
 console.log(`Prepared and verified Electron app-runtime at ${RUNTIME_DIR}`);

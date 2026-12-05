@@ -1699,6 +1699,7 @@ export function sanitizeWorklogDB(
     ...(typeof raw.experimentalFeaturesEnabled === 'boolean'
       ? { experimentalFeaturesEnabled: raw.experimentalFeaturesEnabled }
       : {}),
+    ...(raw.easterEggSeen ? { easterEggSeen: true } : {}),
     ...(Array.isArray(raw.portalBookmarks)
       ? {
           portalBookmarks: raw.portalBookmarks

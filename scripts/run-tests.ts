@@ -1122,7 +1122,7 @@ async function main() {
     assert.ok(defaults.includes('dictionary'));
 
     const experimentalIds = getExperimentalToolPlugins().map((p) => p.id);
-    assert.ok(experimentalIds.includes('sleep_detector'), 'Sleep Detector must remain registered as Experimental');
+    assert.ok(defaults.includes('sleep_detector'), 'Sleep Detector must remain registered in default tools');
     assert.equal(experimentalIds.includes('voice_input'), false);
 
     // Dictionary query sanitizer
@@ -2648,7 +2648,7 @@ async function main() {
     assert.ok(packet, 'Signed leaderboard packet must be built via WebCrypto');
     assert.equal(packet!.buckets.day.studyMin, 120);
     assert.equal(packet!.buckets.day.exercises, 25);
-    assert.equal(packet!.buckets.day.papers, 1);
+    assert.equal(packet!.buckets.day.papers, 2);
     assert.ok((packet!.buckets.day.xpDelta || 0) > 0);
     assert.equal(packet!.buckets.day.focusScore, null);
 
@@ -2777,7 +2777,7 @@ async function main() {
         lessonChecks: { [`${firstUnitId}:1.1`]: true },
         unitMarks: {
           [firstUnitId]: {
-            '2025': { mg: 38, mt: 50, sg: 30, st: 40, eg: 42, et: 50 },
+            '2025': { mg: 46, mt: 50, sg: 37, st: 40, eg: 46, et: 50 },
           },
         },
         selectedEssayUnitIds: [firstUnitId],
@@ -2788,9 +2788,27 @@ async function main() {
     assert.equal(updatedDb.theoryUnits[firstUnitId], true);
     assert.equal(updatedDb.units[firstUnitId], true);
     assert.equal(updatedDb.lessonChecks[`${firstUnitId}:1.1`], true);
-    assert.equal(updatedDb.unitMarks[firstUnitId]?.['2025']?.mg, 38);
+    assert.equal(updatedDb.unitMarks[firstUnitId]?.['2025']?.mg, 46);
     assert.deepEqual(updatedDb.selectedEssayUnitIds, [firstUnitId]);
     assert.equal(updatedDb.academicProfile?.syllabusAppliedVersion, LATEST_SYLLABUS_VERSION);
+  });
+
+  await test('34. One-time Doom Easter egg flag sanitization and permanent merge preservation', () => {
+    const plan = createBlankPlanConfig();
+    const unseenSanitized = sanitizeWorklogDB(createEmptyWorklogDb(), plan);
+    assert.equal(unseenSanitized.easterEggSeen, undefined);
+
+    const seenSanitized = sanitizeWorklogDB(
+      { ...createEmptyWorklogDb(), easterEggSeen: true },
+      plan
+    );
+    assert.equal(seenSanitized.easterEggSeen, true);
+
+    const mergedFromServer = mergeWorklogConflict(seenSanitized, unseenSanitized);
+    assert.equal(mergedFromServer.easterEggSeen, true);
+
+    const mergedFromLocal = mergeWorklogConflict(unseenSanitized, seenSanitized);
+    assert.equal(mergedFromLocal.easterEggSeen, true);
   });
 
   console.log(`\nALL ${passed} TEST SUITES PASSED`);

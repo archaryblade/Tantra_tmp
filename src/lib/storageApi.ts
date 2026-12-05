@@ -27,6 +27,11 @@ import {
   type PlanPortableData,
   type RawSyllabus,
 } from './planImport.ts';
+import {
+  isDoomEasterEggDisabledClient,
+  markDoomEasterEggSeenClient,
+  purgeBrowserDoomCache,
+} from './doomEasterEgg.ts';
 
 export type StorageBackendMode = 'server' | 'browser';
 
@@ -680,6 +685,7 @@ export function mergeWorklogConflict(serverDb: WorklogDB, localDb: WorklogDB): W
 
   return {
     ...baseDb,
+    ...(serverDb.easterEggSeen || localDb.easterEggSeen ? { easterEggSeen: true } : {}),
     days: mergedDays,
     theoryUnits: mergeBoolMap(serverDb.theoryUnits, localDb.theoryUnits),
     lessonChecks: mergeBoolMap(serverDb.lessonChecks, localDb.lessonChecks),
@@ -855,6 +861,11 @@ export async function bootstrapWorkspace(): Promise<WorkspaceBootstrapResult> {
     const cleanServerDb = sanitizeWorklogDB(migratedServerDb, serverData.plan, {
       preserveRunningTimers: true,
     });
+    if (cleanServerDb.easterEggSeen) {
+      markDoomEasterEggSeenClient();
+    } else if (isDoomEasterEggDisabledClient()) {
+      cleanServerDb.easterEggSeen = true;
+    }
     if (!serverIsUntouchedBlank && isAutosaveActive(cleanServerDb)) {
       saveLocalBackupSync(cleanServerDb);
     } else {
@@ -894,6 +905,11 @@ export async function bootstrapWorkspace(): Promise<WorkspaceBootstrapResult> {
   const chosen = candidates[0] || createEmptyWorklogDb();
   const migratedChosen = migrateToCurrent(chosen).raw;
   const db = sanitizeWorklogDB(migratedChosen, plan, { preserveRunningTimers: true });
+  if (db.easterEggSeen) {
+    markDoomEasterEggSeenClient();
+  } else if (isDoomEasterEggDisabledClient()) {
+    db.easterEggSeen = true;
+  }
   await idbSetJson(PREVIEW_STORAGE_KEY, db);
   if (isAutosaveActive(db)) {
     await idbSetJson(AUTOSAVE_BACKUP_KEY, db);
@@ -1045,6 +1061,9 @@ export async function resetWorkspaceToBlank(
   const blankDb = sanitizeWorklogDB(createEmptyWorklogDb(), blankPlan, {
     preserveRunningTimers: false,
   });
+  if (isDoomEasterEggDisabledClient()) {
+    blankDb.easterEggSeen = true;
+  }
   blankDb.rev = 1;
   blankDb.updated = nowMs();
   return {
@@ -1276,4 +1295,31 @@ export async function importWorkspaceSetupFiles(
     hasCustomPlan: effective.hasCustomPlan,
     hasCustomSyllabus: effective.hasCustomSyllabus,
   };
+}
+
+export async function completeDoomEasterEgg(
+  storageMode: StorageBackendMode
+): Promise<{ rev?: number; updated?: number }> {
+  markDoomEasterEggSeenClient();
+  await purgeBrowserDoomCache();
+
+  if (storageMode === 'server') {
+    const res = await fetchJsonResult<{
+      ok: boolean;
+      easterEggSeen: boolean;
+      rev?: number;
+      updated?: number;
+    }>('/api/easter-egg/complete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    if (res.ok && res.data) {
+      if (typeof res.data.rev === 'number') {
+        lastKnownServerRev = Math.max(lastKnownServerRev, res.data.rev);
+      }
+      return { rev: res.data.rev, updated: res.data.updated };
+    }
+  }
+  return {};
 }

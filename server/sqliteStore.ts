@@ -123,6 +123,14 @@ export class SqliteWorkspaceStore {
       .run(key, value);
   }
 
+  isEasterEggSeen(): boolean {
+    return this.getMeta('easter_egg_seen') === '1';
+  }
+
+  markEasterEggSeen(): void {
+    this.setMeta('easter_egg_seen', '1');
+  }
+
   hasWorkspaceData(): boolean {
     const row = this.conn
       .prepare('SELECT 1 AS ok FROM workspace_scalars LIMIT 1')
@@ -165,11 +173,15 @@ export class SqliteWorkspaceStore {
   }
 
   writeWorklog(db: WorklogDB): void {
+    const seen = Boolean(db.easterEggSeen) || this.isEasterEggSeen();
     const incomingRecord = db as unknown as Record<string, unknown>;
     const desiredScalars = new Map<string, string>();
     for (const [key, val] of Object.entries(incomingRecord)) {
       if (key === 'days' || val === undefined) continue;
       desiredScalars.set(key, JSON.stringify(val));
+    }
+    if (seen) {
+      desiredScalars.set('easterEggSeen', 'true');
     }
 
     const desiredDays = new Map<string, string>();
@@ -221,6 +233,9 @@ export class SqliteWorkspaceStore {
       this.setMeta('rev', String(db.rev ?? 1));
       this.setMeta('updated', String(db.updated ?? Date.now()));
       this.setMeta('schemaVersion', String(db.schemaVersion ?? 1));
+      if (seen) {
+        this.setMeta('easter_egg_seen', '1');
+      }
       this.conn.exec('COMMIT');
     } catch (err) {
       try {
@@ -335,6 +350,9 @@ export class SqliteWorkspaceStore {
       const sanitized = sanitizeWorklogDB(migrated.raw, plan, {
         preserveRunningTimers: true,
       });
+      if (this.isEasterEggSeen() && !sanitized.easterEggSeen) {
+        sanitized.easterEggSeen = true;
+      }
       return {
         db: sanitized,
         ...(syncRes.migratedCorruptPath ? { corruptRecoveryPath: syncRes.migratedCorruptPath } : {}),
@@ -344,6 +362,9 @@ export class SqliteWorkspaceStore {
     const blank = sanitizeWorklogDB(createEmptyWorklogDb(), plan, {
       preserveRunningTimers: false,
     });
+    if (this.isEasterEggSeen()) {
+      blank.easterEggSeen = true;
+    }
     this.writeWorklog(blank);
     return {
       db: blank,

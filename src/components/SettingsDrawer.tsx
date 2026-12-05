@@ -27,6 +27,8 @@ interface SettingsDrawerProps {
   isSavingWorkspace?: boolean;
   onToggleAutosave?: (enabled: boolean) => void;
   onToggleExperimentalFeatures?: (enabled: boolean) => void;
+  onTriggerDoomEasterEgg?: () => void;
+  blockEscapeClose?: boolean;
   onSaveWorkspaceNow?: () => Promise<boolean> | void;
   onImportSeparateFile?: (
     kind: 'data' | 'plan' | 'syllabus',
@@ -65,6 +67,8 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   isSavingWorkspace,
   onToggleAutosave,
   onToggleExperimentalFeatures,
+  onTriggerDoomEasterEgg,
+  blockEscapeClose = false,
   onSaveWorkspaceNow,
   onImportSeparateFile,
   onUpdateAppearance,
@@ -92,11 +96,12 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (blockEscapeClose) return;
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [blockEscapeClose, onClose]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -285,6 +290,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                 highlightExperimentalNonce={highlightExperimentalNonce}
                 onToggleAutosave={onToggleAutosave}
                 onToggleExperimentalFeatures={onToggleExperimentalFeatures}
+                onTriggerDoomEasterEgg={onTriggerDoomEasterEgg}
                 onSaveWorkspaceNow={onSaveWorkspaceNow}
                 onUpdateAppearance={onUpdateAppearance}
                 onUpdateWorkspaceDefaults={onUpdateWorkspaceDefaults}

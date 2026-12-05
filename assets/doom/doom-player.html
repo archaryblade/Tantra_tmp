@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Freedoom Phase 1 — Offline WASM</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #05070b;
+        color: #e2e8f0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #stage {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at center, #111827 0%, #05070b 75%);
+      }
+      canvas#canvas {
+        display: block;
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: 100%;
+        aspect-ratio: 4 / 3;
+        background: #000;
+        image-rendering: pixelated;
+        outline: none;
+        cursor: crosshair;
+      }
+      #overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        background: rgba(5, 7, 11, 0.88);
+        padding: 20px;
+        text-align: center;
+        transition: opacity 0.2s ease;
+      }
+      #overlay.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #status {
+        font-size: 13px;
+        color: #f8fafc;
+        max-width: 420px;
+        line-height: 1.45;
+      }
+      #substatus {
+        font-size: 11px;
+        color: #94a3b8;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="canvas" tabindex="0"></canvas>
+      <div id="overlay">
+        <div id="status">Initializing Freedoom Phase 1 WASM engine...</div>
+        <div id="substatus">Loading offline IWAD assets...</div>
+      </div>
+    </div>
+    <script src="/api/easter-egg/player.js"></script>
+  </body>
+</html>

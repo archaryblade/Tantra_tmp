@@ -23,6 +23,7 @@ import type {
 import { getExperimentalToolPlugins } from '../../tools/index.ts';
 import { type I18nKey, getSubjectLabelI18n } from '../../lib/i18n.ts';
 import { useI18n } from '../../hooks/useI18n.ts';
+import { isDoomEasterEggDisabledClient } from '../../lib/doomEasterEgg.ts';
 import { AppSelect, AppSwitch } from '../ui.tsx';
 
 interface SettingsWorkspaceSectionProps {
@@ -33,6 +34,7 @@ interface SettingsWorkspaceSectionProps {
   highlightExperimentalNonce?: number;
   onToggleAutosave?: (enabled: boolean) => void;
   onToggleExperimentalFeatures?: (enabled: boolean) => void;
+  onTriggerDoomEasterEgg?: () => void;
   onSaveWorkspaceNow?: () => Promise<boolean> | void;
   onUpdateAppearance: (patch: Partial<UiAppearanceSettings>) => void;
   onUpdateWorkspaceDefaults: (patch: {
@@ -56,6 +58,7 @@ export const SettingsWorkspaceSection: React.FC<SettingsWorkspaceSectionProps> =
   highlightExperimentalNonce = 0,
   onToggleAutosave,
   onToggleExperimentalFeatures,
+  onTriggerDoomEasterEgg,
   onSaveWorkspaceNow,
   onUpdateAppearance,
   onUpdateWorkspaceDefaults,
@@ -679,11 +682,79 @@ export const SettingsWorkspaceSection: React.FC<SettingsWorkspaceSectionProps> =
                 : 'Unlocks experimental tools inside the Tools workspace:'}
             </p>
           </div>
-          <AppSwitch
-            checked={Boolean(db.experimentalFeaturesEnabled)}
-            onCheckedChange={(checked) => onToggleExperimentalFeatures?.(checked)}
-            ariaLabel={isSi ? 'පර්යේෂණාත්මක විශේෂාංග' : 'Experimental Features'}
-          />
+          {(() => {
+            const seenEasterEgg = Boolean(db.easterEggSeen) || isDoomEasterEggDisabledClient();
+            const isChecked = Boolean(db.experimentalFeaturesEnabled);
+            const label = isSi ? 'පර්යේෂණාත්මක විශේෂාංග' : 'Experimental Features';
+
+            if (seenEasterEgg) {
+              return (
+                <AppSwitch
+                  checked={isChecked}
+                  onCheckedChange={(checked) => onToggleExperimentalFeatures?.(checked)}
+                  ariaLabel={label}
+                />
+              );
+            }
+
+            const handleThreeWayClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+              // Keyboard activation (Tab + Enter/Space) has detail === 0 -> behave as normal 2-way toggle
+              if (e.detail === 0) {
+                onToggleExperimentalFeatures?.(!isChecked);
+                return;
+              }
+              const rect = e.currentTarget.getBoundingClientRect();
+              if (rect.width <= 0) {
+                onToggleExperimentalFeatures?.(!isChecked);
+                return;
+              }
+              const relX = (e.clientX - rect.left) / rect.width;
+              if (relX >= 0.34 && relX <= 0.66) {
+                onTriggerDoomEasterEgg?.();
+              } else if (relX < 0.34) {
+                onToggleExperimentalFeatures?.(false);
+              } else {
+                onToggleExperimentalFeatures?.(true);
+              }
+            };
+
+            const handleThreeWayKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+              if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                onToggleExperimentalFeatures?.(false);
+              } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                onToggleExperimentalFeatures?.(true);
+              }
+            };
+
+            return (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isChecked}
+                aria-label={label}
+                data-testid="experimental-3way-toggle"
+                onClick={handleThreeWayClick}
+                onKeyDown={handleThreeWayKeyDown}
+                className={`group relative inline-flex h-5 w-12 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] ${
+                  isChecked
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]'
+                    : 'border-slate-300 bg-slate-300/70 dark:border-white/20 dark:bg-white/15'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1/2 top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current opacity-20 transition-opacity group-hover:opacity-45"
+                />
+                <span
+                  className={`pointer-events-none block h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform ${
+                    isChecked ? 'translate-x-[30px]' : 'translate-x-[3px]'
+                  }`}
+                />
+              </button>
+            );
+          })()}
         </div>
         <div className="flex flex-wrap gap-1.5 pt-0.5">
           {getExperimentalToolPlugins().map((plugin) => {

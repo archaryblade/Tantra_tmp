@@ -642,10 +642,114 @@ async function runPortLoopbackTest() {
   }
 }
 
+async function runDoomEasterEggTests() {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tantra-doom-test-'));
+  const tsxBin = path.resolve(process.cwd(), 'node_modules', 'tsx', 'dist', 'cli.mjs');
+
+  const startTestServer = async (port: number) => {
+    const child = spawn(process.execPath, [tsxBin, 'server.ts', '--port', String(port)], {
+      cwd: process.cwd(),
+      env: {
+        ...process.env,
+        NODE_ENV: 'production',
+        TANTRA_DATA_DIR: dataDir,
+        TANTRA_PORT: String(port),
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    await waitForPort(port);
+    return child;
+  };
+
+  let child: ChildProcess | null = null;
+  try {
+    const port1 = await getFreePort();
+    child = await startTestServer(port1);
+
+    const statusBefore = await httpRequest({ port: port1, path: '/api/easter-egg/status' });
+    assert.equal(statusBefore.status, 200);
+    assert.equal(statusBefore.json?.seen, false);
+
+    const frameRes = await httpRequest({ port: port1, path: '/api/easter-egg/frame' });
+    assert.equal(frameRes.status, 200);
+    assert.ok(frameRes.raw.includes('/api/easter-egg/player.js'));
+    assert.equal(/<script(?![^>]*\bsrc=)[^>]*>/i.test(frameRes.raw), false, 'Frame must have zero inline scripts under production CSP');
+
+    const wasmRes = await httpRequest({ port: port1, path: '/api/easter-egg/websockets-doom.wasm' });
+    assert.equal(wasmRes.status, 200);
+    assert.equal(wasmRes.headers['content-type'], 'application/wasm');
+    assert.equal(wasmRes.raw.slice(0, 4), '\0asm');
+
+    const wadRes = await httpRequest({ port: port1, path: '/api/easter-egg/wad' });
+    assert.equal(wadRes.status, 200);
+    assert.equal(wadRes.raw.slice(0, 4), 'IWAD', 'Served WAD must be a valid IWAD (Freedoom Phase 1)');
+
+    const extractedWadPath = path.join(dataDir, 'doom', 'freedoom1.wad');
+    assert.equal(fs.existsSync(extractedWadPath), true, 'Writable WAD must exist in TANTRA_DATA_DIR/doom before completion');
+
+    const completeRes = await httpRequest({
+      port: port1,
+      method: 'POST',
+      path: '/api/easter-egg/complete',
+      body: {},
+    });
+    assert.equal(completeRes.status, 200);
+    assert.equal(completeRes.json?.ok, true);
+    assert.equal(completeRes.json?.easterEggSeen, true);
+    assert.equal(completeRes.json?.wadDeleted, true);
+    assert.equal(fs.existsSync(path.join(dataDir, 'doom')), false, 'Writable WAD directory must be deleted after completion');
+
+    for (const p of [
+      '/api/easter-egg/wad',
+      '/api/easter-egg/frame',
+      '/api/easter-egg/player.js',
+      '/api/easter-egg/engine.js',
+      '/api/easter-egg/websockets-doom.wasm',
+      '/api/easter-egg/default.cfg',
+    ]) {
+      const disabledRes = await httpRequest({ port: port1, path: p });
+      assert.equal(disabledRes.status, 410, `Expected 410 Gone for ${p} after completion, got ${disabledRes.status}`);
+    }
+
+    // Even after workspace reset, easterEggSeen stays permanently true in SQLite
+    const resetRes = await httpRequest({
+      port: port1,
+      method: 'POST',
+      path: '/api/import',
+      body: { mode: 'reset_blank' },
+    });
+    assert.equal(resetRes.status, 200);
+    assert.equal(resetRes.json?.db?.easterEggSeen, true);
+
+    await stopChild(child);
+    child = null;
+
+    // Restart server against the same SQLite database and verify permanent disablement persists
+    const port2 = await getFreePort();
+    child = await startTestServer(port2);
+    const bootAfter = await httpRequest({ port: port2, path: '/api/bootstrap' });
+    assert.equal(bootAfter.status, 200);
+    assert.equal(bootAfter.json?.db?.easterEggSeen, true);
+
+    const statusAfter = await httpRequest({ port: port2, path: '/api/easter-egg/status' });
+    assert.equal(statusAfter.status, 200);
+    assert.equal(statusAfter.json?.seen, true);
+
+    const wadAfterRestart = await httpRequest({ port: port2, path: '/api/easter-egg/wad' });
+    assert.equal(wadAfterRestart.status, 410);
+
+    console.log('PASS: Freedoom Phase 1 WASM Easter egg delivery, writable WAD cleanup & permanent SQLite disablement');
+  } finally {
+    await stopChild(child);
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+}
+
 async function main() {
   await runCoreServerTests();
   await runPortLoopbackTest();
   await runBackupRetentionTests();
+  await runDoomEasterEggTests();
 }
 
 main().catch((err) => {

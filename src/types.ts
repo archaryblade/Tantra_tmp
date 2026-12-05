@@ -890,6 +890,14 @@ export interface UserProfile {
   bodyWeightKg?: number;
 }
 
+export interface LeaderboardPrivacyPrefs {
+  shareStudyTime: boolean;
+  shareExercises: boolean;
+  sharePapersXp: boolean;
+  shareInsights: boolean;
+  shareStudyRoom: boolean;
+}
+
 export interface PaperQuestionLog {
   qNum: number;
   topic: string;
@@ -972,6 +980,7 @@ export interface WorklogDB {
   soundMuted?: boolean;
   autosaveEnabled?: boolean;
   experimentalFeaturesEnabled?: boolean;
+  easterEggSeen?: boolean;
   portalBookmarks?: Array<{
     id: string;
     label: string;

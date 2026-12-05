@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { Innertube, Log, Parser } from 'youtubei.js';
 import { WebSocketServer, type WebSocket } from 'ws';
 import 'dotenv/config';
@@ -53,8 +54,69 @@ const BACKUPS_DIR = path.join(DATA_DIR, 'backups');
 const ARCHIVE_DIR = path.join(DATA_DIR, 'archive');
 const PLAN_CUSTOM_FILE = path.join(DATA_DIR, 'plan.json');
 const SYLLABUS_CUSTOM_FILE = path.join(DATA_DIR, 'syllabus.json');
+const DOOM_ASSETS_DIR = path.join(APP_DIR, 'assets', 'doom');
+const DATA_DOOM_DIR = path.join(DATA_DIR, 'doom');
+const DATA_DOOM_WAD_FILE = path.join(DATA_DOOM_DIR, 'freedoom1.wad');
 
 const sqliteStore = new SqliteWorkspaceStore(DATA_DIR);
+
+let doomWadExtractPromise: Promise<string | null> | null = null;
+
+function purgeWritableDoomDataDir(): boolean {
+  try {
+    if (fs.existsSync(DATA_DOOM_DIR)) {
+      fs.rmSync(DATA_DOOM_DIR, { recursive: true, force: true });
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isEasterEggPermanentlyDisabled(): boolean {
+  if (sqliteStore.isEasterEggSeen()) return true;
+  const raw = sqliteStore.readRawWorklog();
+  if (raw?.easterEggSeen) {
+    sqliteStore.markEasterEggSeen();
+    return true;
+  }
+  return false;
+}
+
+async function ensureExtractedFreedoomWad(): Promise<string | null> {
+  if (isEasterEggPermanentlyDisabled()) return null;
+  if (fs.existsSync(DATA_DOOM_WAD_FILE)) return DATA_DOOM_WAD_FILE;
+  if (doomWadExtractPromise) return doomWadExtractPromise;
+
+  doomWadExtractPromise = (async () => {
+    try {
+      if (isEasterEggPermanentlyDisabled()) return null;
+      const gzPath = path.join(DOOM_ASSETS_DIR, 'freedoom1.wad.gz');
+      if (!fs.existsSync(gzPath)) return null;
+      const compressed = await fs.promises.readFile(gzPath);
+      const rawWad = await new Promise<Buffer>((resolve, reject) => {
+        zlib.gunzip(compressed, (err, out) => {
+          if (err) reject(err);
+          else resolve(out);
+        });
+      });
+      if (isEasterEggPermanentlyDisabled()) return null;
+      await fs.promises.mkdir(DATA_DOOM_DIR, { recursive: true });
+      const tmpPath = `${DATA_DOOM_WAD_FILE}.tmp-${Date.now()}`;
+      await fs.promises.writeFile(tmpPath, rawWad);
+      await fs.promises.rename(tmpPath, DATA_DOOM_WAD_FILE);
+      if (isEasterEggPermanentlyDisabled()) {
+        purgeWritableDoomDataDir();
+        return null;
+      }
+      return DATA_DOOM_WAD_FILE;
+    } finally {
+      doomWadExtractPromise = null;
+    }
+  })();
+
+  return doomWadExtractPromise;
+}
 
 let lastStartupCorruptBackupPath: string | null = null;
 
@@ -366,7 +428,11 @@ async function startServer() {
 
   // Bootstrap SQLite store and migrate any existing db.json on startup
   try {
-    loadOrBootstrapDb(loadPlanAndSyllabus().plan, { bootstrapIfCorrupt: true });
+    const bootDb = loadOrBootstrapDb(loadPlanAndSyllabus().plan, { bootstrapIfCorrupt: true });
+    if (bootDb.easterEggSeen || sqliteStore.isEasterEggSeen()) {
+      sqliteStore.markEasterEggSeen();
+      purgeWritableDoomDataDir();
+    }
   } catch (err) {
     if (err instanceof FutureSchemaVersionError) {
       console.error(`[CRITICAL] ${err.message}`);
@@ -445,11 +511,20 @@ async function startServer() {
         const sanitizedIncoming = sanitizeWorklogDB(migratedIncoming.raw, latestPlan, {
           preserveRunningTimers: true,
         });
+        const seen =
+          Boolean(sanitizedIncoming.easterEggSeen) ||
+          Boolean(current.easterEggSeen) ||
+          sqliteStore.isEasterEggSeen();
         const nextDb: WorklogDB = {
           ...sanitizedIncoming,
+          ...(seen ? { easterEggSeen: true } : {}),
           rev: current.rev + 1,
           updated: Date.now(),
         };
+        if (seen) {
+          sqliteStore.markEasterEggSeen();
+          purgeWritableDoomDataDir();
+        }
         await writeDbAtomic(nextDb);
         res.json({ rev: nextDb.rev, updated: nextDb.updated });
       });
@@ -505,6 +580,9 @@ async function startServer() {
           const blankDb = sanitizeWorklogDB(createEmptyWorklogDb(), blankPlan, {
             preserveRunningTimers: false,
           });
+          if (sqliteStore.isEasterEggSeen()) {
+            blankDb.easterEggSeen = true;
+          }
           blankDb.rev = currentRev + 1;
           blankDb.updated = Date.now();
           await writeDbAtomic(blankDb);
@@ -1320,6 +1398,97 @@ async function startServer() {
       res.json({ ok: true, peer: check.packet, peers: sqliteStore.listLeaderboardPeers() });
     } catch (err) {
       res.status(400).json({ error: String((err as Error)?.message || err) });
+    }
+  });
+
+  // One-time hidden Freedoom Phase 1 WASM Easter egg endpoints (permanently disabled once seen)
+  const serveDoomAsset = (
+    fileName: string,
+    contentType: string
+  ): express.RequestHandler => {
+    return (_req, res) => {
+      if (isEasterEggPermanentlyDisabled()) {
+        res.status(410).type('text/plain').send('Easter egg permanently disabled.');
+        return;
+      }
+      const assetPath = path.join(DOOM_ASSETS_DIR, fileName);
+      if (!fs.existsSync(assetPath)) {
+        res.status(404).type('text/plain').send(`Missing Doom asset: ${fileName}`);
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Type', contentType);
+      res.sendFile(assetPath);
+    };
+  };
+
+  app.get('/api/easter-egg/status', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ seen: isEasterEggPermanentlyDisabled() });
+  });
+
+  app.get('/api/easter-egg/frame', serveDoomAsset('doom-player.html', 'text/html; charset=utf-8'));
+  app.get('/api/easter-egg/player.js', serveDoomAsset('doom-player.js', 'application/javascript; charset=utf-8'));
+  app.get('/api/easter-egg/engine.js', serveDoomAsset('websockets-doom.js', 'application/javascript; charset=utf-8'));
+  app.get('/api/easter-egg/websockets-doom.wasm', serveDoomAsset('websockets-doom.wasm', 'application/wasm'));
+  app.get('/api/easter-egg/default.cfg', serveDoomAsset('default.cfg', 'text/plain; charset=utf-8'));
+
+  app.get('/api/easter-egg/wad', async (_req, res) => {
+    if (isEasterEggPermanentlyDisabled()) {
+      res.status(410).type('text/plain').send('Easter egg asset loader permanently disabled.');
+      return;
+    }
+    try {
+      const wadPath = await ensureExtractedFreedoomWad();
+      if (wadPath && fs.existsSync(wadPath)) {
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Content-Type', 'application/octet-stream');
+        res.sendFile(wadPath);
+        return;
+      }
+      // Fallback: stream decompressed bytes directly if DATA_DIR extraction was unavailable
+      const gzPath = path.join(DOOM_ASSETS_DIR, 'freedoom1.wad.gz');
+      if (!fs.existsSync(gzPath)) {
+        res.status(404).type('text/plain').send('Freedoom IWAD bundle missing.');
+        return;
+      }
+      const compressed = await fs.promises.readFile(gzPath);
+      const rawWad = await new Promise<Buffer>((resolve, reject) => {
+        zlib.gunzip(compressed, (err, out) => (err ? reject(err) : resolve(out)));
+      });
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Type', 'application/octet-stream');
+      res.send(rawWad);
+    } catch (err) {
+      res.status(500).type('text/plain').send(String(err));
+    }
+  });
+
+  app.post('/api/easter-egg/complete', async (_req, res) => {
+    try {
+      await runSerializedWrite(async () => {
+        sqliteStore.markEasterEggSeen();
+        const wadDeleted = purgeWritableDoomDataDir();
+        const latestPlan = loadPlanAndSyllabus().plan;
+        const current = loadOrBootstrapDb(latestPlan);
+        const nextDb: WorklogDB = {
+          ...current,
+          easterEggSeen: true,
+          rev: current.rev + 1,
+          updated: Date.now(),
+        };
+        await writeDbAtomic(nextDb);
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({
+          ok: true,
+          easterEggSeen: true,
+          wadDeleted,
+          rev: nextDb.rev,
+          updated: nextDb.updated,
+        });
+      });
+    } catch (err) {
+      res.status(500).json({ error: String((err as Error)?.message || err) });
     }
   });
 
